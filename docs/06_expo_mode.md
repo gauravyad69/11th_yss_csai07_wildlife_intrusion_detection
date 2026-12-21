@@ -1,7 +1,8 @@
 # 06 — Expo Mode (branch `expo-mode`)
 
 Created **22 December 2026** on git branch **`expo-mode`** (baseline branch: `main`).
-This branch adds a simplified, spoken-alert demo mode for the school expo.
+This branch adds a simplified, animal-sound-alert demo mode for the school expo.
+There are **no beeps** anywhere on this branch.
 
 ## What Expo Mode does
 
@@ -10,17 +11,19 @@ This branch adds a simplified, spoken-alert demo mode for the school expo.
   - `cow` and `elephant` come from COCO `yolov8n.onnx` (640 px).
 - **Human/person never alerts:** `Human` (custom model) and `person` (COCO) are
   drawn grey as ignored and excluded from alert tracking.
-- **Spoken alerts instead of beep:** on a confirmed detection the app plays a
-  **recorded clip** for the species (`monkey.mp3`, `cow.mp3`, `elephant.mp3`,
-  copied from `/path/to/animals/` into `assets/expo_sounds/`). Non-WAV
-  clips are converted once with `ffmpeg` to cached WAV files in
-  `/tmp/wildlife_alert_speech/` and played through `paplay` / `pw-play` /
-  `aplay`. If no recorded clip exists for a species, it falls back to offline
-  `espeak-ng` TTS (`"<Animal> detected"`). Speech runs on a background worker
-  so it does not block inference or the camera loop; terminal bell is the
-  final fallback if audio tools are missing. Use `--sound-dir DIR` to point to
-  another folder of `<animal>.mp3`/`.wav` clips (for example
-  `--sound-dir /path/to/animals`).
+- **Animal sounds instead of beeps:** on a confirmed detection the app plays a
+  **recorded animal clip** for the species. `assets/expo_sounds/` contains
+  `monkey.mp3`, `cow.mp3`, `elephant.mp3` (Expo Mode) and `dog.mp3`,
+  `horse.mp3` (Animal Watch), copied from `/path/to/animals/`. The beep
+  generator and terminal-bell fallback were removed from this branch; every
+  profile uses the same `AlertSoundPlayer`. Non-WAV clips are converted once
+  with `ffmpeg` to cached WAV files in `/tmp/wildlife_alert_sounds/` and
+  played through `paplay` / `pw-play` / `aplay`. Species without a recorded
+  clip (e.g. `cat`, `bird` in Animal Watch) fall back to offline `espeak-ng`
+  TTS (`"<Animal> detected"`). Playback runs on a background worker so it does
+  not block inference or the camera loop; if no audio player is available the
+  alert is silent. Use `--sound-dir DIR` to point to another folder of
+  `<animal>.mp3`/`.wav` clips (for example `--sound-dir /path/to/animals`).
 - **False-positive guard for Expo:** the small monkey model can mistake
   out-of-domain images for `Monkey` (e.g. the elephant cutout was scored
   `Monkey 92%` and the COCO person photo `Monkey 65%`). In Expo Mode:
@@ -30,17 +33,17 @@ This branch adds a simplified, spoken-alert demo mode for the school expo.
 - **Profile and hotkey:** profile key `expo`, label `Expo Mode`; press **E**
   in the video window to switch to it (`M` Monkey, `A` Animal, `E` Expo,
   `S` snapshot, `Q`/`Esc` quit).
-- **Flags:** `--expo` selects Expo Mode; `--voice` enables spoken alerts on any
-  profile; `--voice-rate` sets espeak speed (default 150); `--sound-dir`
-  selects recorded clip folder (default `assets/expo_sounds`); `--no-sound`
-  disables all audio.
+- **Flags:** `--expo` selects Expo Mode; `--sound-dir` selects the recorded
+  clip folder (default `assets/expo_sounds`); `--voice-rate` sets the espeak
+  TTS fallback speed (default 150); `--no-sound` disables all audio; `--voice`
+  is kept as a deprecated no-op because animal sounds are always used.
 
 ## Run commands
 
 ```bash
 cd runtime
 
-# Live expo demo (phone camera over USB ADB, spoken alerts)
+# Live expo demo (phone camera over USB ADB, animal sound alerts)
 .venv/bin/python wildlife_alert.py --expo
 
 # Faster re-alerting during a busy expo booth
@@ -65,11 +68,12 @@ cd runtime
 
 | Test | Result |
 |---|---|
-| `test_monkey1.jpg` | `Monkey 94%`, alert on frame 3, CSV + snapshot, spoken alert |
+| `test_monkey1.jpg` | `Monkey 94%`, alert on frame 3, CSV + snapshot, monkey sound alert |
 | `/path/to/animals/cow_nobg.png` | `cow 88%`, alert, CSV + snapshot |
 | `/path/to/animals/elephant_nobg.png` | `elephant 87%`, alert, CSV + snapshot; monkey false positive suppressed |
 | `human-only test photo` | `person 90%` ignored, 0 alerts, header-only CSV |
-| Recorded clips | `monkey.mp3` (1.20 s), `cow.mp3` (1.12 s), `elephant.mp3` (1.36 s) in `assets/expo_sounds/`; converted to cached WAV and played with `paplay` |
+| Recorded clips | `monkey.mp3` (1.20 s), `cow.mp3` (1.12 s), `elephant.mp3` (1.36 s), `dog.mp3` (1.28 s), `horse.mp3` (1.20 s) in `assets/expo_sounds/`; converted to cached WAVs in `/tmp/wildlife_alert_sounds/` and played with `paplay` |
+| Audio smoke tests | Expo image runs for Monkey, Cow and Elephant each fired one alert with `audio=animal sounds`; no beeps or terminal bell in code path |
 | Web dashboard | `/api/state` returned live status/counts/alerts; `/` HTML 10.7 KB; `/snapshot/<file>` returned 200 JPEG; dashboard shows `app offline` when status is stale |
 | Unit tests | 9/9 passing (Expo profile target/ignored class + ensemble human-suppression + recorded clip asset + dashboard checks) |
 
@@ -125,10 +129,10 @@ For a clean expo demo you can use separate folders, e.g. app with
 3. **"Try to fool it" honesty corner:** show a random object, a human photo, or
    an unusual angle and explain false positives/confidence thresholds. Judges
    appreciate honest limitations.
-4. **Guess-before-it-speaks game:** ask the visitor which animal they think the
-   laptop will announce; the spoken alert reveals the answer.
+4. **Guess-before-it-sounds game:** ask the visitor which animal they think the
+   laptop will play; the animal sound reveals the answer.
 5. **30-second pitch script:** phone camera → laptop YOLOv8 → 3-of-5
-   confirmation → spoken alert + CSV/snapshot; no cloud, no dedicated camera.
+   confirmation → animal sound alert + CSV/snapshot; no cloud, no dedicated camera.
 6. **Snapshot wall / mini gallery:** the app saves an annotated JPEG per alert;
    show a folder of visitor snapshots on a second screen or print a few.
 
@@ -146,8 +150,9 @@ For a clean expo demo you can use separate folders, e.g. app with
 11. **Poster: "No cloud, no extra camera":** three-panel diagram
     Phone → Laptop YOLOv8 → Alert (screen + voice + CSV/snapshot), with cost
     comparison vs. commercial camera systems.
-12. **Voice vs. beep comparison:** keep `--voice` and beep mode one keypress
-    apart in a demo script; ask visitors which gets their attention faster.
+12. **Animal-sound vs. TTS comparison:** Expo species use recorded clips while
+    other Animal Watch species use espeak TTS; ask visitors which they notice
+    faster and which is clearer in a noisy hall.
 13. **Nepali/English bilingual announcements (future idea):** espeak may have
     limited Nepali support; a recorded Nepali phrase per animal or bilingual
     text banner would be more accessible if checked beforehand.
@@ -159,8 +164,9 @@ For a clean expo demo you can use separate folders, e.g. app with
     table for near/far card distance, plain dark cloth backdrop.
 16. **Lighting:** desk lamp or ring light from the front; avoid strong window
     glare and screen reflections on glossy cards. Matte printouts work better.
-17. **Audio:** external speaker if the hall is noisy; test volume before the
-    expo; keep `--voice-rate 140–160` for clarity. Have a no-sound fallback.
+17. **Audio:** external speaker if the hall is noisy; test the recorded animal
+    clips' volume before the expo; keep `--voice-rate 140–160` if TTS fallback
+    is used. Have a no-sound fallback.
 18. **Power and cable:** USB data cable (already chosen), phone charger/power
     bank, laptop charger, power strip; tape the cable down so nobody trips.
 19. **Backup plan:** preloaded images and the `--source image` commands above;
@@ -180,5 +186,6 @@ For a clean expo demo you can use separate folders, e.g. app with
 24. Per-animal colored borders and big emoji/icon overlay (OpenCV text has no
     color emoji; draw icons or use PIL if needed).
 25. Physical status LED / relay or serial trigger for a model "farm gate".
-26. Multilingual or pre-recorded natural-voice audio clips instead of espeak.
+26. Multilingual or more recorded animal clips (cat, bird, sheep, etc.) instead
+    of the espeak TTS fallback.
 27. Auto-reset / quick replay button and on-screen event counter.

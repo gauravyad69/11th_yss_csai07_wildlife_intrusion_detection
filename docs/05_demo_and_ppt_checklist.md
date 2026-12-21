@@ -20,12 +20,12 @@
   ps -ef | grep -E 'wildlife_alert|scrcpy --video-source=camera' | grep -v grep
   adb shell dumpsys media.camera | grep -E 'Device [0-9] is'   # should show closed
   ```
-- [ ] Laptop speaker/audio works; test beep or keep `paplay` available (fallback terminal bell).
+- [ ] Laptop speaker/audio works; test an animal sound clip and keep `paplay` available (no beep or terminal-bell fallback on `expo-mode`).
 - [ ] Demo props: printed monkey/dog/cat/bird/cow/elephant/human photos (and/or monkey plush), phone stand, tabletop farm model if presenting trials; good lighting; plain background behind target.
 - [ ] Confirm Python environment:
   ```bash
   cd runtime
-  .venv/bin/python -m unittest test_wildlife_alert.py    # 6 tests OK
+  .venv/bin/python -m unittest test_wildlife_alert.py    # 9 tests OK on expo-mode (6 on main)
   ```
 
 ### Optional smoke tests without phone
@@ -58,7 +58,7 @@ cd runtime
 # Start in Animal Watch
 .venv/bin/python wildlife_alert.py --profile animals
 
-# Expo Mode (expo-mode branch): Monkey/Cow/Elephant + spoken alerts
+# Expo Mode (expo-mode branch): Monkey/Cow/Elephant + animal sound alerts
 .venv/bin/python wildlife_alert.py --expo
 .venv/bin/python wildlife_alert.py --expo --cooldown 5
 
@@ -87,7 +87,7 @@ Expected startup: `Opening source: phone ...` then after ~5–7 s `Phone camera 
 3. **Live Monkey Watch (1–2 min):**
    - Start `wildlife_alert.py`.
    - Show empty scene → no alert.
-   - Aim phone at monkey photo/plush → green box `Monkey xx%`; after 3 of last 5 frames → red `ALERT: MONKEY xx%` banner + beep.
+   - Aim phone at monkey photo/plush → green box `Monkey xx%`; after 3 of last 5 frames → red `ALERT: MONKEY xx%` banner + monkey sound.
    - Show speed (latency ~0.5 s, ~15 fps); optionally move target to show live response.
 4. **Live Animal Watch (1 min):** press `A`; point at printed dog/cat/bird/cow/elephant photo → detect and alert; point at human photo → grey `person (ignored)` and **no alert** (press `M` to show `Human (ignored)` if custom model detects human; note caveat if it doesn't reliably detect human photos). Press `M`/`A` to switch profiles live.
 5. **Evidence output (1 min):** open `logs/alerts.csv` (timestamp, profile, species, confidence, latency, frame index, snapshot path) and show annotated snapshot with banner from `snapshots/`.
@@ -102,7 +102,7 @@ Expected startup: `Opening source: phone ...` then after ~5–7 s `Phone camera 
 | `Phone camera did not start within 25 s` | Check `adb devices`; unlock/awake phone; close camera apps; check scrcpy/ffmpeg logs in error output; try `--camera-id 0`; ensure no other app instance running. |
 | Camera image black | Try another `--camera-id` (`0`, `1`, `2`, `3`; camera 0 most reliable); close other camera apps; reconnect ADB; check phone screen is awake. |
 | Window does not open / Qt platform error | App auto-sets `QT_QPA_PLATFORM=xcb` on Wayland with `DISPLAY`; if manual: `QT_QPA_PLATFORM=xcb DISPLAY=:0 .venv/bin/python wildlife_alert.py`. |
-| No sound | Check system volume / `paplay`; app falls back to terminal bell; use `--no-sound` for silent headless tests. |
+| No sound | Check system volume / `paplay` / `--sound-dir`; if no audio player is available the app is silent (no terminal bell); use `--no-sound` for silent headless tests. |
 | App seems stuck on exit / camera held after kill | Current app handles SIGTERM/SIGHUP cleanly. If a stale process remains: `ps -ef | grep wildlife_alert`, `kill <pid>`; if orphan scrcpy/ffmpeg remain, kill them; verify `adb shell dumpsys media.camera` shows devices closed. |
 | Video lag | See `04_latency_reduction.md`. Ensure using current build with `PhoneCamera` reader thread queue=2, `-fps_mode vfr`, ORT spinning disabled, `--threads 3`; close extra CPU-heavy apps (browsers) if needed. Do not run a second camera process. |
 | Monkey photo not detected | Increase brightness / reduce glare; fill frame with monkey picture (target occupies enough pixels); try `--conf 0.35`; try `--camera-id`/readjust phone stand; check distance 0.5 m better than 2 m. |
@@ -115,7 +115,7 @@ Slides to include:
 1. **Title** — exact project title, student names, school, mentor, category (Computer Science and Artificial Intelligence), YSS-2026.
 2. **Problem & motivation** — Nepal crop-raiding stats (74% crop damage from rhesus monkeys in study; 17% income loss; Kavrepalanchok US$14.9/4.2%), limits of traditional/commercial solutions, opportunity of reused smartphone + laptop.
 3. **Research question / objective** — low-cost, offline, phone-as-camera + laptop YOLOv8n early warning; monkeys primary, selected animals secondary, humans never alert; measure detection/false alarms/latency.
-4. **System architecture** — use/update `fig1_architecture.png`; show actual field pipeline (ADB/scrcpy→ffmpeg→PhoneCamera bounded buffer→ONNX Runtime→tracker→UI/beep/CSV/snapshot). Note MJPEG/webcam fallback supported.
+4. **System architecture** — use/update `fig1_architecture.png`; show actual field pipeline (ADB/scrcpy→ffmpeg→PhoneCamera bounded buffer→ONNX Runtime→tracker→UI/animal-sound/CSV/snapshot). Note MJPEG/webcam fallback supported.
 5. **Models & profiles** — custom Monkey/Human YOLOv8n (416 default, 320/640 variants) and COCO YOLOv8n filtered to 10 animals; Human/person ignored; pre-exported models, project contribution integration/alert logic/evaluation.
 6. **Alert logic & implementation** — 3-of-5 confirmation, 10 s cooldown, confidence threshold, annotated outputs; mention real code files and UI hotkeys.
 7. **Preliminary single-image results** — `test_monkey1.jpg` 94% (416) / 92% (640); `test_monkey2.jpg` 62% (416) / 69% (640); human suppression test `person` ignored, 0 alerts; secondary animal profile tested (bear 59% on monkey photo as COCO misclassification caveat).

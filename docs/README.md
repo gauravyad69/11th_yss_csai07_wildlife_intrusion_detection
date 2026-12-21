@@ -13,7 +13,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 | [`03_models_benchmarks_tests.md`](03_models_benchmarks_tests.md) | Model provenance and hashes, CPU inference benchmarks, earlier phone-side benchmarks, image test results, unit tests, live tests, beep test, caveats and limitations |
 | [`04_latency_reduction.md`](04_latency_reduction.md) | **Separate detailed report** on the 2–3 minute latency bug, root-cause analysis, experiments, rejected fixes, code changes, verification with a live clock, and final measured latency |
 | [`05_demo_and_ppt_checklist.md`](05_demo_and_ppt_checklist.md) | Demo checklist, exact commands, hotkeys, troubleshooting, suggested PPT/report content, remaining work before the summit |
-| [`06_expo_mode.md`](06_expo_mode.md) | Expo Mode branch (`expo-mode`): three-animal profile (Monkey/Cow/Elephant), recorded spoken alerts, small local web dashboard (`web_dashboard.py`), run commands, tested results, and expo ideas |
+| [`06_expo_mode.md`](06_expo_mode.md) | Expo Mode branch (`expo-mode`): three-animal profile (Monkey/Cow/Elephant), recorded animal sound alerts (no beeps), small local web dashboard (`web_dashboard.py`), run commands, tested results, and expo ideas |
 
 ## Quick project snapshot
 
@@ -21,7 +21,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 - **Secondary profile:** COCO YOLOv8n restricted to 10 animal classes; `person` is always ignored.
 - **Human rule:** human/person detections never trigger alerts.
 - **Alert logic:** target must appear in at least **3 of the last 5 processed frames**; per-species cooldown default **10 s**.
-- **Alert outputs:** red on-screen banner, bounding box, beep, CSV log row, annotated JPEG snapshot.
+- **Alert outputs:** red on-screen banner, bounding box, animal alert sound (recorded clip or TTS fallback; `expo-mode` branch has no beep), CSV log row, annotated JPEG snapshot.
 - **Camera:** Android phone A (Android 16) over ADB using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
 - **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
@@ -46,7 +46,7 @@ cd runtime
 | Live processed frame rate after latency fix | **~15.2 FPS** with zero steady drops after the startup warm-up burst |
 | Process CPU after fix | ~92% of one core (~0.9 core) total; before fix ~470% (all four cores saturated) |
 | Human suppression | COCO `person 90%` / `person 38%` shown as ignored; 0 alerts, empty CSV |
-| Audio beep | `paplay` played generated WAV, exit code 0 |
+| Audio (expo-mode) | Recorded `monkey/cow/elephant/dog/horse` clips played via `paplay` (exit 0); no beep |
 | Unit tests | 6/6 passing |
 
 ## Where the deliverables live

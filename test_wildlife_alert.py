@@ -17,11 +17,11 @@ from web_dashboard import DashboardData
 from wildlife_alert import (
     BASE_DIR,
     PROFILES,
+    AlertSoundPlayer,
     ConfirmationTracker,
     Detector,
     EnsembleDetector,
     EventLogger,
-    SpeechAnnouncer,
 )
 
 
@@ -110,11 +110,11 @@ class ModelAndProfileTests(unittest.TestCase):
         self.assertTrue(any(d.species == "Monkey" and d.conf > 0.8 for d in dets), dets)
 
     def test_expo_recorded_sound_clips_are_present(self):
-        announcer = SpeechAnnouncer(
+        announcer = AlertSoundPlayer(
             enabled=False,
             sound_dir=BASE_DIR / "assets" / "expo_sounds",
         )
-        self.assertEqual(set(announcer.recorded), {"monkey", "cow", "elephant"})
+        self.assertEqual(set(announcer.recorded), {"monkey", "cow", "elephant", "dog", "horse"})
 
     def test_expo_ensemble_detects_monkey_and_suppresses_human(self):
         expo = PROFILES["expo"]

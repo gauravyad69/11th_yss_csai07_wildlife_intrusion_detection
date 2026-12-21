@@ -17,10 +17,10 @@ cd runtime
 # elephant, sheep, horse, bear, zebra, giraffe; person is always ignored)
 .venv/bin/python wildlife_alert.py --profile animals
 
-# Expo Mode (expo-mode branch): Monkey + Cow + Elephant with spoken alerts
+# Expo Mode (expo-mode branch): Monkey + Cow + Elephant with animal sound alerts
 .venv/bin/python wildlife_alert.py --expo
 .venv/bin/python wildlife_alert.py --expo --cooldown 5   # faster re-alerts for demos
-.venv/bin/python wildlife_alert.py --voice                # spoken alerts on any profile
+.venv/bin/python wildlife_alert.py --sound-dir /path/to/animals  # other clip folder
 
 # Small local web dashboard (run in a second terminal)
 .venv/bin/python web_dashboard.py
@@ -38,7 +38,7 @@ cd runtime
 .venv/bin/python wildlife_alert.py --camera-id 2          # try another phone camera
 .venv/bin/python wildlife_alert.py --conf 0.5 --hits 3 --window 5 --cooldown 10
 .venv/bin/python wildlife_alert.py --no-display            # terminal only
-.venv/bin/python wildlife_alert.py --no-sound              # disable beep
+.venv/bin/python wildlife_alert.py --no-sound              # disable all alert sounds
 ```
 
 **What it does**
@@ -67,13 +67,16 @@ cd runtime
 - **Expo Mode (`--expo`, branch `expo-mode`):** exactly three animals —
   **Monkey** (custom model), **Cow** and **Elephant** (COCO model). Both
   models run in one profile; human/person detections are ignored and never
-  alert. Instead of the beep, detected animal names are spoken aloud offline
-  using recorded clips (`assets/expo_sounds/monkey.mp3`, `cow.mp3`,
-  `elephant.mp3`, converted to cached WAV and played via
-  `paplay`/`pw-play`/`aplay`); species without a recorded clip fall back to
-  `espeak-ng` TTS, with terminal bell as final fallback. `--voice` enables
-  spoken alerts on any profile; `--sound-dir` selects the clip folder;
-  `--no-sound` disables all audio. The `E` hotkey switches to Expo Mode.
+  alert. **There are no beeps on this branch:** every alert plays an animal
+  sound instead. Recorded clips in `assets/expo_sounds/` cover `monkey.mp3`,
+  `cow.mp3`, `elephant.mp3` (Expo Mode) plus `dog.mp3` and `horse.mp3` (Animal
+  Watch); non-WAV clips are converted once with `ffmpeg` to cached WAV files in
+  `/tmp/wildlife_alert_sounds/` and played via `paplay`/`pw-play`/`aplay`.
+  Species without a recorded clip fall back to offline `espeak-ng` TTS; if no
+  audio player is available the alert is silent (no terminal bell).
+  `--sound-dir` selects the clip folder; `--voice-rate` sets the TTS fallback
+  rate; `--no-sound` disables all audio; `--voice` is a deprecated no-op. The
+  `E` hotkey switches to Expo Mode.
 - **Small web dashboard (`web_dashboard.py`):** stdlib-only local HTTP server
   reading `logs/live_status.json`, `logs/alerts.csv` and `snapshots/`. Shows
   live FPS/latency, profile, session alert counts for Monkey/Cow/Elephant,
@@ -83,9 +86,9 @@ cd runtime
 - **Alert confirmation:** a species must appear in at least 3 of the last 5
   processed frames (`--hits 3 --window 5`), with a per-species cooldown
   (`--cooldown 10` s by default).
-- **Alerts:** red `ALERT: ...` banner, on-screen box, audible beep
-  (`paplay`/`pw-play`/`aplay`, with terminal bell fallback), and one CSV row
-  plus annotated JPEG snapshot per event:
+- **Alerts:** red `ALERT: ...` banner, on-screen box, animal alert sound
+  (recorded clip or TTS fallback via `paplay`/`pw-play`/`aplay`), and one CSV
+  row plus annotated JPEG snapshot per event:
   - `logs/alerts.csv` — timestamp, event_id, profile, species, confidence,
     latency_ms, frame_index, snapshot path
   - `snapshots/` — annotated alert JPEGs
@@ -97,7 +100,7 @@ cd runtime
 - Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 9/9 pass
   (3-of-5 confirmation, cooldown/re-arm, human/empty never triggers, CSV +
   snapshot, profile class rules, model inference on `test_monkey1.jpg`, Expo
-  ensemble monkey detection + human suppression, recorded Expo sound assets,
+  ensemble monkey detection + human suppression, recorded animal sound assets,
   dashboard session filtering/state).
 - Still-image inference: `test_monkey1.jpg` → `Monkey 94%` at ~21–31 ms/frame
   on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`, and COCO Animal
@@ -115,7 +118,10 @@ cd runtime
   The custom monkey model is small and can misclassify out-of-domain images
   (e.g. a person photo from COCO was scored as `Monkey 65%` at low conf);
   raise `--conf` or re-test with representative footage before deployment.
-- Audio beep: `paplay` played the generated WAV successfully (exit 0).
+- Audio (expo-mode branch): recorded clips `monkey.mp3`, `cow.mp3`,
+  `elephant.mp3`, `dog.mp3`, `horse.mp3` in `assets/expo_sounds/` converted to
+  cached WAVs and played with `paplay` (exit 0); Expo smoke tests for Monkey,
+  Cow and Elephant each fired an alert with the animal sound. No beep/bell.
 
 ## General object recognition scripts
 

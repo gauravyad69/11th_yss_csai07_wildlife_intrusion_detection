@@ -13,7 +13,8 @@ Features
                animals; alerts on those classes only, person ignored
 * Multi-frame confirmation (default: 3 of last 5 frames) and per-species
   cooldown (default 10 s).
-* On-screen alert banner, audible beep, CSV event log, JPEG snapshot per event.
+* On-screen alert banner, animal alert sounds (recorded clips; no beeps),
+  CSV event log, JPEG snapshot per event.
 * Human / person detections are shown as ignored and NEVER trigger an alert.
 """
 
@@ -24,7 +25,6 @@ import csv
 import dataclasses
 import datetime as dt
 import json
-import math
 import os
 import queue
 import shutil
@@ -34,7 +34,6 @@ import sys
 import tempfile
 import threading
 import time
-import wave
 from collections import deque
 from pathlib import Path
 
@@ -123,7 +122,7 @@ PROFILES: dict[str, Profile] = {
         imgsz=416,
         target_classes=("Monkey", "cow", "elephant"),
         ignored_classes=("Human", "person"),
-        description="Expo mode: Monkey (custom model) + Cow/Elephant (COCO), spoken alerts",
+        description="Expo mode: Monkey (custom model) + Cow/Elephant (COCO), animal sound alerts",
         extra_model="yolov8n.onnx",
         extra_imgsz=640,
         # The small monkey model can score out-of-domain human/elephant images
@@ -406,79 +405,18 @@ class LiveStatusWriter:
 
 
 # ------------------------------------------------------------------------ audio
-class BeepPlayer:
-    """Non-blocking alert beep using paplay / pw-play / aplay if available."""
+class AlertSoundPlayer:
+    """Non-blocking animal alert sounds: recorded clips first, then espeak TTS.
 
-    def __init__(self, enabled: bool = True):
-        self.enabled = enabled
-        self.cmd = None
-        self.wav_path = None
-        self.procs: list[subprocess.Popen] = []
-        if not enabled:
-            return
-        for name in ("paplay", "pw-play", "aplay"):
-            path = shutil.which(name)
-            if path:
-                self.cmd = (name, path)
-                break
-        if self.cmd:
-            self.wav_path = Path(tempfile.gettempdir()) / "wildlife_alert_beep.wav"
-            self._ensure_wav()
-
-    def _ensure_wav(self) -> None:
-        if self.wav_path and self.wav_path.exists():
-            return
-        sr = 44100
-
-        def tone(freq: float, dur: float, amp: float = 0.35) -> list[float]:
-            n = int(sr * dur)
-            return [amp * math.sin(2.0 * math.pi * freq * i / sr) for i in range(n)]
-
-        samples = tone(880.0, 0.14) + [0.0] * int(sr * 0.045) + tone(1320.0, 0.18)
-        with wave.open(str(self.wav_path), "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(sr)
-            frames = b"".join(int(max(-1.0, min(1.0, s)) * 32767).to_bytes(2, "little", signed=True) for s in samples)
-            wf.writeframes(frames)
-
-    def trigger(self, species: list[str] | None = None) -> None:
-        if not self.enabled:
-            return
-        # reap any finished players
-        self.procs = [p for p in self.procs if p.poll() is None]
-        if not self.cmd or not self.wav_path:
-            print("\a", end="", flush=True)
-            return
-        name, path = self.cmd
-        args = [path, "-q", str(self.wav_path)] if name == "aplay" else [path, str(self.wav_path)]
-        try:
-            self.procs.append(
-                subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            )
-        except OSError:
-            print("\a", end="", flush=True)
-
-    def close(self) -> None:
-        for proc in self.procs:
-            if proc.poll() is None:
-                try:
-                    proc.terminate()
-                except OSError:
-                    pass
-        self.procs = []
-
-
-class SpeechAnnouncer:
-    """Non-blocking spoken alert using recorded clips first, then espeak TTS.
-
-    Looks for recorded clips named ``<species>.(mp3|wav|ogg|flac|m4a)`` in
-    ``sound_dir`` (e.g. the recorded "Monkey detected" / "cow detected" /
-    "elephant detected" clips in ``assets/expo_sounds/``).  Non-WAV clips are
-    converted once with ffmpeg into a cached WAV for reliable playback.  If no
-    clip exists for a species, espeak-ng/espeak synthesises the phrase offline.
-    Playback runs sequentially on a background worker so it never blocks
-    inference or the camera loop; terminal bell is the final fallback.
+    There are no generated beeps and no terminal-bell fallback in this branch.
+    Looks for recorded animal sounds named ``<species>.(mp3|wav|ogg|flac|m4a)``
+    in ``sound_dir`` (e.g. monkey.mp3, cow.mp3, elephant.mp3, dog.mp3,
+    horse.mp3 in ``assets/expo_sounds/``).  Non-WAV clips are converted once
+    with ffmpeg into cached WAV files for reliable playback.  If no recorded
+    clip exists for a species, espeak-ng/espeak speaks the species name
+    offline.  Playback runs sequentially on a background worker so it never
+    blocks inference or the camera loop; if audio tools are unavailable the
+    alert is silent.
     """
 
     def __init__(
@@ -501,7 +439,7 @@ class SpeechAnnouncer:
                 if clip.suffix.lower() in (".mp3", ".wav", ".ogg", ".flac", ".m4a"):
                     self.recorded.setdefault(clip.stem.lower(), clip)
         self.cmd = None
-        self.cache_dir = Path(tempfile.gettempdir()) / "wildlife_alert_speech"
+        self.cache_dir = Path(tempfile.gettempdir()) / "wildlife_alert_sounds"
         self.queue: queue.Queue[str | None] = queue.Queue()
         self.thread: threading.Thread | None = None
         if not enabled:
@@ -511,18 +449,19 @@ class SpeechAnnouncer:
             if path:
                 self.cmd = (name, path)
                 break
-        if not self.cmd or (not self.synth and not self.recorded):
+        if not self.cmd:
             return
         try:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
-            for name in species:
+            prewarm = set(self.recorded) | {str(s).lower() for s in species}
+            for name in sorted(prewarm):
                 try:
                     self._wav_for(name)
                 except Exception:
                     pass
         except OSError:
             pass
-        self.thread = threading.Thread(target=self._worker, name="alert-speech", daemon=True)
+        self.thread = threading.Thread(target=self._worker, name="alert-sound", daemon=True)
         self.thread.start()
 
     def _wav_for(self, species: str) -> Path:
@@ -555,7 +494,7 @@ class SpeechAnnouncer:
         if path.exists() and path.stat().st_size > 0:
             return path
         tmp = path.with_name(f"{path.stem}.tmp.wav")
-        phrase = f"{species} detected"
+        phrase = f"{species[:1].upper() + species[1:]} detected"
         subprocess.run(
             [self.synth, "-v", self.voice, "-s", str(self.rate), "-w", str(tmp), phrase],
             check=True,
@@ -588,14 +527,13 @@ class SpeechAnnouncer:
                 wav = self._wav_for(species)
                 self._play(wav)
             except Exception:
-                print("\a", end="", flush=True)
+                pass
 
     def trigger(self, species: list[str] | None = None) -> None:
         if not self.enabled:
             return
         names = [s for s in (species or []) if s]
         if not self.cmd or not self.thread:
-            print("\a", end="", flush=True)
             return
         for name in names:
             self.queue.put(name)
@@ -754,7 +692,7 @@ def parse_args(argv=None):
     ap.add_argument("--profile", choices=list(PROFILES), default="monkey",
                     help="initial detection profile")
     ap.add_argument("--expo", action="store_true",
-                    help="Expo Mode: Monkey/Cow/Elephant profile with spoken alerts")
+                    help="Expo Mode: Monkey/Cow/Elephant profile with animal sound alerts")
     ap.add_argument("--image", help="still image path for --source image")
     ap.add_argument("--url", help="MJPEG / JPEG URL for --source url")
     ap.add_argument("--snapshot-url", action="store_true",
@@ -785,10 +723,10 @@ def parse_args(argv=None):
 
     # output / UI
     ap.add_argument("--no-display", action="store_true", help="headless mode (terminal output only)")
-    ap.add_argument("--no-sound", action="store_true", help="disable all audible alerts (beep/speech)")
+    ap.add_argument("--no-sound", action="store_true", help="disable all alert sounds")
     ap.add_argument("--voice", action="store_true",
-                    help="speak detected animal names instead of beeping (default in Expo Mode)")
-    ap.add_argument("--voice-rate", type=int, default=150, help="espeak speech rate (words/min)")
+                    help="deprecated/no-op: alerts always use animal sounds/TTS unless --no-sound")
+    ap.add_argument("--voice-rate", type=int, default=150, help="espeak speech rate for TTS fallback (words/min)")
     ap.add_argument("--sound-dir", default=str(BASE_DIR / "assets" / "expo_sounds"),
                     help="directory of recorded <animal>.mp3/.wav clips (used before espeak)")
     ap.add_argument("--display-scale", type=float, default=1.5, help="on-screen video scale")
@@ -812,8 +750,7 @@ def main(argv=None) -> int:
     logger = EventLogger(Path(args.log_dir), Path(args.snapshot_dir))
     status = LiveStatusWriter(Path(args.log_dir) / "live_status.json")
     session_counts: dict[str, int] = {}
-    beep = BeepPlayer(enabled=not args.no_sound)
-    speech = SpeechAnnouncer(
+    sound = AlertSoundPlayer(
         enabled=not args.no_sound,
         species=PROFILES["expo"].target_classes,
         rate=args.voice_rate,
@@ -856,8 +793,7 @@ def main(argv=None) -> int:
         detector = get_detector(profile_key)
     except Exception as exc:
         print(f"Error loading model: {exc}", file=sys.stderr)
-        beep.close()
-        speech.close()
+        sound.close()
         return 1
 
     tracker = ConfirmationTracker(
@@ -866,10 +802,9 @@ def main(argv=None) -> int:
         hits=args.hits,
         cooldown=args.cooldown,
     )
-    voice_enabled = bool(args.voice or profile_key == "expo")
 
     def switch_profile(new_key: str) -> None:
-        nonlocal detector, profile_key, tracker, last_banner, banner_until, voice_enabled
+        nonlocal detector, profile_key, tracker, last_banner, banner_until
         new_detector = get_detector(new_key)
         detector = new_detector
         profile_key = new_key
@@ -881,10 +816,9 @@ def main(argv=None) -> int:
         )
         last_banner = {}
         banner_until = 0.0
-        voice_enabled = bool(args.voice or profile_key == "expo")
         print(
             f"\nSwitched to {PROFILES[profile_key].label} "
-            f"({'spoken alerts' if voice_enabled else 'beep'})",
+            f"(audio={'animal sounds' if not args.no_sound else 'off'})",
             flush=True,
         )
 
@@ -928,7 +862,7 @@ def main(argv=None) -> int:
 
         print(
             f"Profile: {PROFILES[profile_key].label} | conf={args.conf} | confirm {args.hits}/{args.window} | "
-            f"cooldown={args.cooldown:.1f}s | audio={'spoken' if voice_enabled else 'beep'} | "
+            f"cooldown={args.cooldown:.1f}s | audio={'animal sounds' if not args.no_sound else 'off'} | "
             f"log={logger.csv_path}",
             flush=True,
         )
@@ -973,10 +907,7 @@ def main(argv=None) -> int:
                 banner = triggered_conf
                 last_banner = dict(triggered_conf)
                 banner_until = now_mono + max(1.5, args.cooldown / 5.0)
-                if voice_enabled:
-                    speech.trigger(sorted(triggered_conf))
-                else:
-                    beep.trigger()
+                sound.trigger(sorted(triggered_conf))
                 alerts_total += len(triggered_conf)
                 for species_name in triggered_conf:
                     session_counts[species_name] = session_counts.get(species_name, 0) + 1
@@ -1029,7 +960,7 @@ def main(argv=None) -> int:
                 alerts_total=alerts_total,
                 session_counts=dict(session_counts),
                 frame=frames,
-                voice=voice_enabled,
+                sound=not args.no_sound,
                 dropped_frames=int(getattr(source, "dropped_frames", 0)),
             )
 
@@ -1086,17 +1017,13 @@ def main(argv=None) -> int:
                 alerts_total=alerts_total,
                 session_counts=dict(session_counts),
                 frame=frames,
-                voice=voice_enabled,
+                sound=not args.no_sound,
                 dropped_frames=int(getattr(source, "dropped_frames", 0)) if source is not None else 0,
             )
         except Exception:
             pass
         try:
-            beep.close()
-        except Exception:
-            pass
-        try:
-            speech.close()
+            sound.close()
         except Exception:
             pass
         if source is not None:
