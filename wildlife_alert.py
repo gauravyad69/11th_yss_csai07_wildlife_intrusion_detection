@@ -23,6 +23,7 @@ import argparse
 import csv
 import dataclasses
 import datetime as dt
+import json
 import math
 import os
 import queue
@@ -371,6 +372,37 @@ class EventLogger:
                         str(snapshot_path),
                     ]
                 )
+
+
+class LiveStatusWriter:
+    """Atomically write a small JSON snapshot for the web dashboard.
+
+    Writes at most every 0.5 s (or immediately with force=True) so the live
+    camera/inference loop is not slowed by disk I/O.
+    """
+
+    def __init__(self, path: Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.started_at = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+        self.last_write = 0.0
+
+    def write(self, force: bool = False, **payload) -> None:
+        now = time.monotonic()
+        if not force and now - self.last_write < 0.5:
+            return
+        self.last_write = now
+        data = {
+            "updated": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+            "started_at": self.started_at,
+            **payload,
+        }
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            tmp.write_text(json.dumps(data), encoding="utf-8")
+            tmp.replace(self.path)
+        except OSError:
+            pass
 
 
 # ------------------------------------------------------------------------ audio
@@ -778,6 +810,8 @@ def main(argv=None) -> int:
         raise SystemExit("--cooldown must be >= 0")
 
     logger = EventLogger(Path(args.log_dir), Path(args.snapshot_dir))
+    status = LiveStatusWriter(Path(args.log_dir) / "live_status.json")
+    session_counts: dict[str, int] = {}
     beep = BeepPlayer(enabled=not args.no_sound)
     speech = SpeechAnnouncer(
         enabled=not args.no_sound,
@@ -944,6 +978,8 @@ def main(argv=None) -> int:
                 else:
                     beep.trigger()
                 alerts_total += len(triggered_conf)
+                for species_name in triggered_conf:
+                    session_counts[species_name] = session_counts.get(species_name, 0) + 1
             elif confirmed_conf:
                 banner = confirmed_conf
                 last_banner = dict(confirmed_conf)
@@ -981,6 +1017,21 @@ def main(argv=None) -> int:
                     f"{alert_text} | latency {latency_ms:.0f} ms | snapshot {snap}",
                     flush=True,
                 )
+
+            status.write(
+                force=bool(triggered) or frames == 1,
+                running=True,
+                profile=profile_key,
+                profile_label=profile.label,
+                fps=round(fps, 1),
+                latency_ms=round(latency_ms, 1),
+                targets={s: round(c, 3) for s, c in best_conf.items()},
+                alerts_total=alerts_total,
+                session_counts=dict(session_counts),
+                frame=frames,
+                voice=voice_enabled,
+                dropped_frames=int(getattr(source, "dropped_frames", 0)),
+            )
 
             if args.no_display:
                 if now - last_console >= 1.0 or triggered or frames == 1:
@@ -1023,6 +1074,23 @@ def main(argv=None) -> int:
         exit_code = 1
     finally:
         end_time = time.perf_counter()
+        try:
+            status.write(
+                force=True,
+                running=False,
+                profile=profile_key,
+                profile_label=PROFILES[profile_key].label,
+                fps=round(fps, 1),
+                latency_ms=round(last_latency_ms, 1),
+                targets={},
+                alerts_total=alerts_total,
+                session_counts=dict(session_counts),
+                frame=frames,
+                voice=voice_enabled,
+                dropped_frames=int(getattr(source, "dropped_frames", 0)) if source is not None else 0,
+            )
+        except Exception:
+            pass
         try:
             beep.close()
         except Exception:

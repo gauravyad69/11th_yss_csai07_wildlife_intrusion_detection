@@ -62,6 +62,9 @@ cd runtime
 .venv/bin/python wildlife_alert.py --expo
 .venv/bin/python wildlife_alert.py --expo --cooldown 5
 
+# Small web dashboard (second terminal; open http://127.0.0.1:8080/)
+.venv/bin/python web_dashboard.py
+
 # Detect phone camera IDs / alternatives if default camera fails
 scrcpy --list-cameras
 .venv/bin/python wildlife_alert.py --camera-id 0      # 0 default/back, 1 front, 2/3 back

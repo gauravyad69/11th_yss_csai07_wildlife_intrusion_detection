@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from web_dashboard import DashboardData
 from wildlife_alert import (
     BASE_DIR,
     PROFILES,
@@ -135,6 +138,45 @@ class ModelAndProfileTests(unittest.TestCase):
         human_dets = detector.detect(human_image)
         self.assertFalse(any(d.species == "Monkey" for d in human_dets), human_dets)
         self.assertTrue(any(d.species == "person" and d.ignored for d in human_dets), human_dets)
+
+
+class DashboardTests(unittest.TestCase):
+    def test_dashboard_reads_live_status_and_filters_old_alerts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            logs = root / "logs"
+            snaps = root / "snaps"
+            logs.mkdir()
+            snaps.mkdir()
+            (snaps / "new.jpg").write_bytes(b"fake-jpeg")
+            now = dt.datetime.now().astimezone()
+            status = {
+                "updated": now.isoformat(timespec="seconds"),
+                "started_at": "2026-12-22T10:00:00+05:45",
+                "running": True,
+                "profile_label": "Expo Mode",
+                "fps": 9.5,
+                "latency_ms": 101.2,
+                "targets": {"Monkey": 0.93},
+                "alerts_total": 2,
+                "session_counts": {"Monkey": 2, "cow": 1},
+            }
+            (logs / "live_status.json").write_text(json.dumps(status), encoding="utf-8")
+            with open(logs / "alerts.csv", "w", newline="", encoding="utf-8") as fh:
+                writer = csv.writer(fh)
+                writer.writerow(["timestamp", "event_id", "profile", "species", "confidence", "latency_ms", "frame_index", "snapshot"])
+                writer.writerow(["2026-12-22T09:59:00+05:45", "old", "expo", "Monkey", "0.9", "100", "3", str(snaps / "old.jpg")])
+                writer.writerow(["2026-12-22T10:01:00+05:45", "new", "expo", "Monkey", "0.93", "101", "3", str(snaps / "new.jpg")])
+            data = DashboardData(logs, snaps).build_state()
+            self.assertTrue(data["status"]["online"])
+            self.assertEqual(data["counts"], {"Monkey": 2, "cow": 1})
+            self.assertEqual(len(data["alerts"]), 1)
+            self.assertEqual(data["alerts"][0]["event_id"], "new")
+            self.assertEqual(data["alerts"][0]["snapshot_url"], "/snapshot/new.jpg")
+            dash = DashboardData(logs, snaps)
+            self.assertIsNotNone(dash.snapshot_path("new.jpg"))
+            self.assertIsNone(dash.snapshot_path("../live_status.json"))
+            self.assertIsNone(dash.snapshot_path("missing.jpg"))
 
 
 if __name__ == "__main__":

@@ -70,7 +70,8 @@ cd runtime
 | `/path/to/animals/elephant_nobg.png` | `elephant 87%`, alert, CSV + snapshot; monkey false positive suppressed |
 | `human-only test photo` | `person 90%` ignored, 0 alerts, header-only CSV |
 | Recorded clips | `monkey.mp3` (1.20 s), `cow.mp3` (1.12 s), `elephant.mp3` (1.36 s) in `assets/expo_sounds/`; converted to cached WAV and played with `paplay` |
-| Unit tests | 8/8 passing (Expo profile target/ignored class + ensemble human-suppression + recorded clip asset checks included) |
+| Web dashboard | `/api/state` returned live status/counts/alerts; `/` HTML 10.7 KB; `/snapshot/<file>` returned 200 JPEG; dashboard shows `app offline` when status is stale |
+| Unit tests | 9/9 passing (Expo profile target/ignored class + ensemble human-suppression + recorded clip asset + dashboard checks) |
 
 **Performance note:** Expo Mode runs two models sequentially (monkey 416 px +
 COCO 640 px), so it is slower than single-model Monkey Watch. In smoke tests
@@ -78,6 +79,40 @@ under current background CPU load it ran around **4–6 FPS** (processing latenc
 ~180–280 ms/frame). Close heavy browser tabs before the expo; 3-of-5
 confirmation means a held card still alerts in roughly half a second to a
 second.
+
+## Web dashboard
+
+Run the app in one terminal and the dashboard in another:
+
+```bash
+cd runtime
+# terminal 1 (live expo demo)
+.venv/bin/python wildlife_alert.py --expo
+
+# terminal 2 (dashboard)
+.venv/bin/python web_dashboard.py
+# open http://127.0.0.1:8080/ on the laptop
+# or for a phone on the same Wi-Fi/hotspot:
+.venv/bin/python web_dashboard.py --host 0.0.0.0 --port 8080
+# then http://<laptop-ip>:8080/
+```
+
+`web_dashboard.py` uses only Python's standard library (no Flask/Node) and
+auto-refreshes every second. It shows:
+
+- Live **FPS**, inference **latency (ms)**, current profile, and dropped frames.
+- **Session alert counts** for Monkey, Cow and Elephant with live confidence
+  bars (from `logs/live_status.json`, written by `wildlife_alert.py` every
+  0.5 s and on every alert).
+- **Recent alerts** from `logs/alerts.csv` (filtered to the current app run via
+  `started_at`), with confidence, latency and snapshot links.
+- **Latest annotated alert snapshot** from `snapshots/`.
+
+Options: `--log-dir`, `--snapshot-dir`, `--limit`, `--refresh-ms`. If the app
+is stopped or crashes, the dashboard shows `app offline` after ~4 seconds.
+For a clean expo demo you can use separate folders, e.g. app with
+`--log-dir logs_expo --snapshot-dir snapshots_expo` and dashboard with
+`--log-dir logs_expo --snapshot-dir snapshots_expo`.
 
 ## Expo ideas (ideas only — not implemented)
 
