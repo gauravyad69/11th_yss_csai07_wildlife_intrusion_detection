@@ -2,7 +2,7 @@
 
 Documentation for the YSS-2026 project **Wildlife Intrusion Detection and Alert System: Smartphone-as-Camera and Laptop-Based YOLOv8 Inference for Low-Cost Early Warning of Monkeys and Selected Animals in Nepal**.
 
-These docs record what was built, tested, measured, learned, and still needs to be done for the Young Scientists Summit (YSS-2026). Everything is written from the state of the project as of **20 December 2026**.
+These docs record what was built, tested, measured, learned, and still needs to be done for the Young Scientists Summit (YSS-2026). Everything is written from the state of the project as of **20 December 2026**, with the Expo Mode addendum added **22 December 2026** (branch `expo-mode`).
 
 ## Document map
 
@@ -13,6 +13,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 | [`03_models_benchmarks_tests.md`](03_models_benchmarks_tests.md) | Model provenance and hashes, CPU inference benchmarks, earlier phone-side benchmarks, image test results, unit tests, live tests, beep test, caveats and limitations |
 | [`04_latency_reduction.md`](04_latency_reduction.md) | **Separate detailed report** on the 2–3 minute latency bug, root-cause analysis, experiments, rejected fixes, code changes, verification with a live clock, and final measured latency |
 | [`05_demo_and_ppt_checklist.md`](05_demo_and_ppt_checklist.md) | Demo checklist, exact commands, hotkeys, troubleshooting, suggested PPT/report content, remaining work before the summit |
+| [`06_expo_mode.md`](06_expo_mode.md) | Expo Mode branch (`expo-mode`): three-animal profile (Monkey/Cow/Elephant), spoken alerts via `espeak-ng`, run commands, tested results, and expo ideas |
 
 ## Quick project snapshot
 
@@ -25,7 +26,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 - **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
 - **Phone camera module:** [`../phone_camera.py`](../phone_camera.py)
-- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 6/6 passing.
+- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 7/7 passing on `expo-mode` (6/6 on `main`).
 - **Main run command:**
 
 ```bash

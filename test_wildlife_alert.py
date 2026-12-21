@@ -16,6 +16,7 @@ from wildlife_alert import (
     PROFILES,
     ConfirmationTracker,
     Detector,
+    EnsembleDetector,
     EventLogger,
 )
 
@@ -79,12 +80,18 @@ class ModelAndProfileTests(unittest.TestCase):
     def test_profiles_keep_humans_out_of_alerts(self):
         monkey = PROFILES["monkey"]
         animals = PROFILES["animals"]
+        expo = PROFILES["expo"]
         self.assertIn("Monkey", monkey.target_classes)
         self.assertNotIn("Human", monkey.target_classes)
         self.assertIn("Human", monkey.ignored_classes)
         self.assertNotIn("person", animals.target_classes)
         self.assertIn("person", animals.ignored_classes)
         self.assertIn("dog", animals.target_classes)
+        # Expo Mode is limited to exactly three animals and ignores people.
+        self.assertEqual(expo.target_classes, ("Monkey", "cow", "elephant"))
+        self.assertIn("Human", expo.ignored_classes)
+        self.assertIn("person", expo.ignored_classes)
+        self.assertEqual(expo.extra_model, "yolov8n.onnx")
 
     def test_preliminary_monkey_image_detection(self):
         detector = Detector(
@@ -97,6 +104,29 @@ class ModelAndProfileTests(unittest.TestCase):
         self.assertIsNotNone(image)
         dets = detector.detect(image)
         self.assertTrue(any(d.species == "Monkey" and d.conf > 0.8 for d in dets), dets)
+
+    def test_expo_ensemble_detects_monkey_and_suppresses_human(self):
+        expo = PROFILES["expo"]
+        detector = EnsembleDetector(
+            expo,
+            BASE_DIR / "monkey_yolov8n_416.onnx",
+            imgsz=416,
+            extra_model_path=BASE_DIR / "yolov8n.onnx",
+            extra_imgsz=640,
+            conf=0.40,
+            iou=0.45,
+            threads=2,
+        )
+        monkey_image = cv2.imread(str(BASE_DIR / "test_monkey1.jpg"))
+        self.assertIsNotNone(monkey_image)
+        dets = detector.detect(monkey_image)
+        self.assertTrue(any(d.species == "Monkey" and d.conf > 0.8 for d in dets), dets)
+
+        human_image = cv2.imread(str(BASE_DIR / "human-only test photo"))
+        self.assertIsNotNone(human_image)
+        human_dets = detector.detect(human_image)
+        self.assertFalse(any(d.species == "Monkey" for d in human_dets), human_dets)
+        self.assertTrue(any(d.species == "person" and d.ignored for d in human_dets), human_dets)
 
 
 if __name__ == "__main__":

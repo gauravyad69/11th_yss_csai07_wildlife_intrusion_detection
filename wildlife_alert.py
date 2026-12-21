@@ -25,11 +25,13 @@ import dataclasses
 import datetime as dt
 import math
 import os
+import queue
 import shutil
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import wave
 from collections import deque
@@ -78,6 +80,9 @@ class Profile:
     target_classes: tuple[str, ...]
     ignored_classes: tuple[str, ...]
     description: str
+    extra_model: str | None = None
+    extra_imgsz: int | None = None
+    primary_min_conf: float = 0.0
 
 
 PROFILES: dict[str, Profile] = {
@@ -109,6 +114,21 @@ PROFILES: dict[str, Profile] = {
         ),
         ignored_classes=("person",),
         description="COCO YOLOv8n restricted to selected animal classes, 640 px input",
+    ),
+    "expo": Profile(
+        key="expo",
+        label="Expo Mode",
+        model="monkey_yolov8n_416.onnx",
+        imgsz=416,
+        target_classes=("Monkey", "cow", "elephant"),
+        ignored_classes=("Human", "person"),
+        description="Expo mode: Monkey (custom model) + Cow/Elephant (COCO), spoken alerts",
+        extra_model="yolov8n.onnx",
+        extra_imgsz=640,
+        # The small monkey model can score out-of-domain human/elephant images
+        # as Monkey at low-to-mid confidence; require a stronger score and let
+        # overlapping COCO cow/elephant/person boxes suppress Monkey in expo.
+        primary_min_conf=0.70,
     ),
 }
 
@@ -184,6 +204,62 @@ class Detector:
             elif species in self.ignored_set:
                 detections.append(Detection(box=box, species=species, conf=float(conf), ignored=True))
         return detections
+
+
+class EnsembleDetector:
+    """Run a primary and a secondary model, merging their detections.
+
+    Used by Expo Mode: the custom monkey model handles Monkey/Human while the
+    COCO model handles Cow/Elephant/person.  Each underlying Detector filters
+    through the same profile target/ignored sets.
+    """
+
+    def __init__(
+        self,
+        profile: Profile,
+        model_path: Path,
+        imgsz: int,
+        extra_model_path: Path,
+        extra_imgsz: int,
+        conf: float = 0.40,
+        iou: float = 0.45,
+        threads: int = 4,
+    ):
+        self.profile = profile
+        self.detectors = [
+            Detector(profile, model_path, imgsz, conf=conf, iou=iou, threads=threads),
+            Detector(profile, extra_model_path, extra_imgsz, conf=conf, iou=iou, threads=threads),
+        ]
+
+    @staticmethod
+    def _iou(a: np.ndarray, b: np.ndarray) -> float:
+        x1, y1 = max(float(a[0]), float(b[0])), max(float(a[1]), float(b[1]))
+        x2, y2 = min(float(a[2]), float(b[2])), min(float(a[3]), float(b[3]))
+        inter = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+        area_a = max(0.0, float(a[2] - a[0])) * max(0.0, float(a[3] - a[1]))
+        area_b = max(0.0, float(b[2] - b[0])) * max(0.0, float(b[3] - b[1]))
+        return inter / max(area_a + area_b - inter, 1e-9)
+
+    def detect(self, frame: np.ndarray) -> list[Detection]:
+        primary = self.detectors[0].detect(frame)
+        secondary = self.detectors[1].detect(frame)
+        # Keep COCO targets (cow/elephant) and ignored people as evidence that
+        # an overlapping "Monkey" from the small custom model is a confusion.
+        blockers = [
+            d
+            for d in secondary
+            if d.species in ("cow", "elephant") or (d.ignored and d.conf >= 0.50)
+        ]
+        kept: list[Detection] = []
+        for det in primary:
+            if det.species == "Monkey":
+                if det.conf < self.profile.primary_min_conf:
+                    continue
+                if any(self._iou(det.box, b.box) >= 0.35 for b in blockers):
+                    continue
+            kept.append(det)
+        kept.extend(secondary)
+        return kept
 
 
 # ------------------------------------------------------------------- alert logic
@@ -334,7 +410,7 @@ class BeepPlayer:
             frames = b"".join(int(max(-1.0, min(1.0, s)) * 32767).to_bytes(2, "little", signed=True) for s in samples)
             wf.writeframes(frames)
 
-    def trigger(self) -> None:
+    def trigger(self, species: list[str] | None = None) -> None:
         if not self.enabled:
             return
         # reap any finished players
@@ -350,6 +426,118 @@ class BeepPlayer:
             )
         except OSError:
             print("\a", end="", flush=True)
+
+    def close(self) -> None:
+        for proc in self.procs:
+            if proc.poll() is None:
+                try:
+                    proc.terminate()
+                except OSError:
+                    pass
+        self.procs = []
+
+
+class SpeechAnnouncer:
+    """Non-blocking spoken alert ("Monkey detected") using espeak + audio player.
+
+    Phrases are synthesised once to cached WAV files (offline, no cloud) and
+    played sequentially on a background worker so speech never blocks inference
+    or the camera loop.  Falls back to the terminal bell if TTS/player tools are
+    unavailable.
+    """
+
+    def __init__(
+        self,
+        enabled: bool = True,
+        species: tuple[str, ...] | list[str] = (),
+        rate: int = 150,
+        voice: str = "en-us",
+    ):
+        self.enabled = enabled
+        self.rate = int(rate)
+        self.voice = voice
+        self.synth = shutil.which("espeak-ng") or shutil.which("espeak")
+        self.cmd = None
+        self.cache_dir = Path(tempfile.gettempdir()) / "wildlife_alert_speech"
+        self.queue: queue.Queue[str | None] = queue.Queue()
+        self.thread: threading.Thread | None = None
+        if not enabled:
+            return
+        for name in ("paplay", "pw-play", "aplay"):
+            path = shutil.which(name)
+            if path:
+                self.cmd = (name, path)
+                break
+        if not self.synth or not self.cmd:
+            return
+        try:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            for name in species:
+                try:
+                    self._wav_for(name)
+                except Exception:
+                    pass
+        except OSError:
+            pass
+        self.thread = threading.Thread(target=self._worker, name="alert-speech", daemon=True)
+        self.thread.start()
+
+    def _wav_for(self, species: str) -> Path:
+        safe = "".join(ch if ch.isalnum() else "_" for ch in species.lower()) or "target"
+        path = self.cache_dir / f"{safe}.wav"
+        if path.exists() and path.stat().st_size > 0:
+            return path
+        tmp = path.with_name(f"{path.stem}.tmp.wav")
+        phrase = f"{species} detected"
+        subprocess.run(
+            [self.synth, "-v", self.voice, "-s", str(self.rate), "-w", str(tmp), phrase],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
+        tmp.replace(path)
+        return path
+
+    def _play(self, wav: Path) -> None:
+        if not self.cmd:
+            raise OSError("no audio player")
+        name, path = self.cmd
+        args = [path, "-q", str(wav)] if name == "aplay" else [path, str(wav)]
+        subprocess.run(
+            args,
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+
+    def _worker(self) -> None:
+        while True:
+            species = self.queue.get()
+            if species is None:
+                return
+            try:
+                wav = self._wav_for(species)
+                self._play(wav)
+            except Exception:
+                print("\a", end="", flush=True)
+
+    def trigger(self, species: list[str] | None = None) -> None:
+        if not self.enabled:
+            return
+        names = [s for s in (species or []) if s]
+        if not self.synth or not self.cmd or not self.thread:
+            print("\a", end="", flush=True)
+            return
+        for name in names:
+            self.queue.put(name)
+
+    def close(self) -> None:
+        if self.thread is not None:
+            self.queue.put(None)
+            self.thread.join(timeout=3.0)
+            self.thread = None
 
 
 # ----------------------------------------------------------------------- sources
@@ -480,7 +668,7 @@ def annotate_frame(
     overlay = img.copy()
     cv2.rectangle(overlay, (0, h - bottom), (w, h), (20, 20, 20), -1)
     cv2.addWeighted(overlay, 0.65, img, 0.35, 0, img)
-    help_text = "M: Monkey profile   A: Animal profile   S: snapshot   Q: quit"
+    help_text = "M: Monkey   A: Animal   E: Expo   S: snapshot   Q: quit"
     cv2.putText(img, help_text, (8, h - 7), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (230, 230, 230), 1, cv2.LINE_AA)
 
     if display_scale != 1.0:
@@ -498,6 +686,8 @@ def parse_args(argv=None):
                     help="camera source (default: Android phone over ADB)")
     ap.add_argument("--profile", choices=list(PROFILES), default="monkey",
                     help="initial detection profile")
+    ap.add_argument("--expo", action="store_true",
+                    help="Expo Mode: Monkey/Cow/Elephant profile with spoken alerts")
     ap.add_argument("--image", help="still image path for --source image")
     ap.add_argument("--url", help="MJPEG / JPEG URL for --source url")
     ap.add_argument("--snapshot-url", action="store_true",
@@ -528,7 +718,10 @@ def parse_args(argv=None):
 
     # output / UI
     ap.add_argument("--no-display", action="store_true", help="headless mode (terminal output only)")
-    ap.add_argument("--no-sound", action="store_true", help="disable audible beep")
+    ap.add_argument("--no-sound", action="store_true", help="disable all audible alerts (beep/speech)")
+    ap.add_argument("--voice", action="store_true",
+                    help="speak detected animal names instead of beeping (default in Expo Mode)")
+    ap.add_argument("--voice-rate", type=int, default=150, help="espeak speech rate (words/min)")
     ap.add_argument("--display-scale", type=float, default=1.5, help="on-screen video scale")
     ap.add_argument("--log-dir", default=str(BASE_DIR / "logs"), help="directory for alerts.csv")
     ap.add_argument("--snapshot-dir", default=str(BASE_DIR / "snapshots"), help="directory for alert snapshots")
@@ -538,6 +731,8 @@ def parse_args(argv=None):
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    if args.expo:
+        args.profile = "expo"
     if args.display_scale <= 0:
         raise SystemExit("--display-scale must be positive")
     if args.window < 1 or args.hits < 1 or args.hits > args.window:
@@ -547,16 +742,40 @@ def main(argv=None) -> int:
 
     logger = EventLogger(Path(args.log_dir), Path(args.snapshot_dir))
     beep = BeepPlayer(enabled=not args.no_sound)
-    detector_cache: dict[str, Detector] = {}
+    speech = SpeechAnnouncer(
+        enabled=not args.no_sound,
+        species=PROFILES["expo"].target_classes,
+        rate=args.voice_rate,
+    )
+    detector_cache: dict[str, Detector | EnsembleDetector] = {}
 
-    def get_detector(profile_key: str) -> Detector:
+    def get_detector(profile_key: str) -> Detector | EnsembleDetector:
         if profile_key in detector_cache:
             return detector_cache[profile_key]
         prof = PROFILES[profile_key]
         model_path = Path(args.model) if (args.model and profile_key == args.profile) else BASE_DIR / prof.model
         imgsz = args.imgsz if (args.imgsz and profile_key == args.profile) else prof.imgsz
-        print(f"Loading {prof.label}: {model_path.name} at {imgsz}px ...", flush=True)
-        det = Detector(prof, model_path, imgsz, conf=args.conf, iou=args.iou, threads=args.threads)
+        if prof.extra_model:
+            extra_path = BASE_DIR / prof.extra_model
+            extra_imgsz = prof.extra_imgsz or prof.imgsz
+            print(
+                f"Loading {prof.label}: {model_path.name} at {imgsz}px + "
+                f"{extra_path.name} at {extra_imgsz}px ...",
+                flush=True,
+            )
+            det: Detector | EnsembleDetector = EnsembleDetector(
+                prof,
+                model_path,
+                imgsz,
+                extra_path,
+                extra_imgsz,
+                conf=args.conf,
+                iou=args.iou,
+                threads=args.threads,
+            )
+        else:
+            print(f"Loading {prof.label}: {model_path.name} at {imgsz}px ...", flush=True)
+            det = Detector(prof, model_path, imgsz, conf=args.conf, iou=args.iou, threads=args.threads)
         detector_cache[profile_key] = det
         return det
 
@@ -565,6 +784,8 @@ def main(argv=None) -> int:
         detector = get_detector(profile_key)
     except Exception as exc:
         print(f"Error loading model: {exc}", file=sys.stderr)
+        beep.close()
+        speech.close()
         return 1
 
     tracker = ConfirmationTracker(
@@ -573,6 +794,27 @@ def main(argv=None) -> int:
         hits=args.hits,
         cooldown=args.cooldown,
     )
+    voice_enabled = bool(args.voice or profile_key == "expo")
+
+    def switch_profile(new_key: str) -> None:
+        nonlocal detector, profile_key, tracker, last_banner, banner_until, voice_enabled
+        new_detector = get_detector(new_key)
+        detector = new_detector
+        profile_key = new_key
+        tracker = ConfirmationTracker(
+            PROFILES[profile_key].target_classes,
+            window=args.window,
+            hits=args.hits,
+            cooldown=args.cooldown,
+        )
+        last_banner = {}
+        banner_until = 0.0
+        voice_enabled = bool(args.voice or profile_key == "expo")
+        print(
+            f"\nSwitched to {PROFILES[profile_key].label} "
+            f"({'spoken alerts' if voice_enabled else 'beep'})",
+            flush=True,
+        )
 
     source = None
     frames = 0
@@ -614,7 +856,8 @@ def main(argv=None) -> int:
 
         print(
             f"Profile: {PROFILES[profile_key].label} | conf={args.conf} | confirm {args.hits}/{args.window} | "
-            f"cooldown={args.cooldown:.1f}s | log={logger.csv_path}",
+            f"cooldown={args.cooldown:.1f}s | audio={'spoken' if voice_enabled else 'beep'} | "
+            f"log={logger.csv_path}",
             flush=True,
         )
         print("Press Q in the video window to quit (or Ctrl+C in the terminal).", flush=True)
@@ -658,7 +901,10 @@ def main(argv=None) -> int:
                 banner = triggered_conf
                 last_banner = dict(triggered_conf)
                 banner_until = now_mono + max(1.5, args.cooldown / 5.0)
-                beep.trigger()
+                if voice_enabled:
+                    speech.trigger(sorted(triggered_conf))
+                else:
+                    beep.trigger()
                 alerts_total += len(triggered_conf)
             elif confirmed_conf:
                 banner = confirmed_conf
@@ -720,34 +966,15 @@ def main(argv=None) -> int:
                 if key in (ord("s"), ord("S")):
                     manual = logger.save_manual_snapshot(annotated, profile_key)
                     print(f"\nSaved manual snapshot: {manual}", flush=True)
-                if key in (ord("m"), ord("M")) and profile_key != "monkey":
+                hotkeys = {
+                    ord("m"): "monkey", ord("M"): "monkey",
+                    ord("a"): "animals", ord("A"): "animals",
+                    ord("e"): "expo", ord("E"): "expo",
+                }
+                target_profile = hotkeys.get(key)
+                if target_profile and target_profile != profile_key:
                     try:
-                        detector = get_detector("monkey")
-                        profile_key = "monkey"
-                        tracker = ConfirmationTracker(
-                            PROFILES[profile_key].target_classes,
-                            window=args.window,
-                            hits=args.hits,
-                            cooldown=args.cooldown,
-                        )
-                        last_banner = {}
-                        banner_until = 0.0
-                        print(f"\nSwitched to {PROFILES[profile_key].label}", flush=True)
-                    except Exception as exc:
-                        print(f"\nCould not switch profile: {exc}", file=sys.stderr)
-                if key in (ord("a"), ord("A")) and profile_key != "animals":
-                    try:
-                        detector = get_detector("animals")
-                        profile_key = "animals"
-                        tracker = ConfirmationTracker(
-                            PROFILES[profile_key].target_classes,
-                            window=args.window,
-                            hits=args.hits,
-                            cooldown=args.cooldown,
-                        )
-                        last_banner = {}
-                        banner_until = 0.0
-                        print(f"\nSwitched to {PROFILES[profile_key].label}", flush=True)
+                        switch_profile(target_profile)
                     except Exception as exc:
                         print(f"\nCould not switch profile: {exc}", file=sys.stderr)
 
@@ -758,6 +985,14 @@ def main(argv=None) -> int:
         exit_code = 1
     finally:
         end_time = time.perf_counter()
+        try:
+            beep.close()
+        except Exception:
+            pass
+        try:
+            speech.close()
+        except Exception:
+            pass
         if source is not None:
             try:
                 source.release()

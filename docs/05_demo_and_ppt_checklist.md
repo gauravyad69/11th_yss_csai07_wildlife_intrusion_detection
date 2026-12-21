@@ -58,6 +58,10 @@ cd runtime
 # Start in Animal Watch
 .venv/bin/python wildlife_alert.py --profile animals
 
+# Expo Mode (expo-mode branch): Monkey/Cow/Elephant + spoken alerts
+.venv/bin/python wildlife_alert.py --expo
+.venv/bin/python wildlife_alert.py --expo --cooldown 5
+
 # Detect phone camera IDs / alternatives if default camera fails
 scrcpy --list-cameras
 .venv/bin/python wildlife_alert.py --camera-id 0      # 0 default/back, 1 front, 2/3 back
@@ -69,7 +73,7 @@ scrcpy --list-cameras
 .venv/bin/python wildlife_alert.py --cooldown 10 --hits 3 --window 5
 ```
 
-Window hotkeys: `M` Monkey profile, `A` Animal profile, `S` manual snapshot, `Q`/`Esc` quit.
+Window hotkeys: `M` Monkey profile, `A` Animal profile, `E` Expo profile, `S` manual snapshot, `Q`/`Esc` quit. See [`06_expo_mode.md`](06_expo_mode.md) for Expo Mode details and ideas.
 
 Expected startup: `Opening source: phone ...` then after ~5–7 s `Phone camera ready (640x480 @ 15 fps, camera 0)`; then live window. Initial warm-up burst is discarded automatically; end-to-end latency ~0.5 s.
 

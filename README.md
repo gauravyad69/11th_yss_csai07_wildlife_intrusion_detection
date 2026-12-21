@@ -17,6 +17,11 @@ cd runtime
 # elephant, sheep, horse, bear, zebra, giraffe; person is always ignored)
 .venv/bin/python wildlife_alert.py --profile animals
 
+# Expo Mode (expo-mode branch): Monkey + Cow + Elephant with spoken alerts
+.venv/bin/python wildlife_alert.py --expo
+.venv/bin/python wildlife_alert.py --expo --cooldown 5   # faster re-alerts for demos
+.venv/bin/python wildlife_alert.py --voice                # spoken alerts on any profile
+
 # Test without the phone using a still image (headless, silent)
 .venv/bin/python wildlife_alert.py --source image --image test_monkey1.jpg \
     --max-frames 8 --no-display --no-sound
@@ -55,6 +60,13 @@ cd runtime
   `Human (ignored)`.
 - **Animal Watch (secondary):** `yolov8n.onnx` (COCO) restricted to the ten
   selected animal classes; `person` is ignored and never alerts.
+- **Expo Mode (`--expo`, branch `expo-mode`):** exactly three animals —
+  **Monkey** (custom model), **Cow** and **Elephant** (COCO model). Both
+  models run in one profile; human/person detections are ignored and never
+  alert. Instead of the beep, detected animal names are spoken aloud offline
+  (`espeak-ng` → cached WAV → `paplay`/`pw-play`/`aplay`, with terminal bell
+  fallback). `--voice` enables spoken alerts on any profile; `--no-sound`
+  disables all audio. The `E` hotkey switches to Expo Mode.
 - **Alert confirmation:** a species must appear in at least 3 of the last 5
   processed frames (`--hits 3 --window 5`), with a per-species cooldown
   (`--cooldown 10` s by default).
@@ -69,9 +81,10 @@ cd runtime
 
 **Verified on this laptop (20 Dec 2026)**
 
-- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 6/6 pass
+- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 7/7 pass
   (3-of-5 confirmation, cooldown/re-arm, human/empty never triggers, CSV +
-  snapshot, profile class rules, model inference on `test_monkey1.jpg`).
+  snapshot, profile class rules, model inference on `test_monkey1.jpg`, Expo
+  ensemble monkey detection + human suppression).
 - Still-image inference: `test_monkey1.jpg` → `Monkey 94%` at ~21–31 ms/frame
   on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`, and COCO Animal
   Watch detects `bear 59%` on the same photo (used to exercise the secondary
