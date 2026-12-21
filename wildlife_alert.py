@@ -438,12 +438,15 @@ class BeepPlayer:
 
 
 class SpeechAnnouncer:
-    """Non-blocking spoken alert ("Monkey detected") using espeak + audio player.
+    """Non-blocking spoken alert using recorded clips first, then espeak TTS.
 
-    Phrases are synthesised once to cached WAV files (offline, no cloud) and
-    played sequentially on a background worker so speech never blocks inference
-    or the camera loop.  Falls back to the terminal bell if TTS/player tools are
-    unavailable.
+    Looks for recorded clips named ``<species>.(mp3|wav|ogg|flac|m4a)`` in
+    ``sound_dir`` (e.g. the recorded "Monkey detected" / "cow detected" /
+    "elephant detected" clips in ``assets/expo_sounds/``).  Non-WAV clips are
+    converted once with ffmpeg into a cached WAV for reliable playback.  If no
+    clip exists for a species, espeak-ng/espeak synthesises the phrase offline.
+    Playback runs sequentially on a background worker so it never blocks
+    inference or the camera loop; terminal bell is the final fallback.
     """
 
     def __init__(
@@ -452,11 +455,19 @@ class SpeechAnnouncer:
         species: tuple[str, ...] | list[str] = (),
         rate: int = 150,
         voice: str = "en-us",
+        sound_dir: str | Path | None = None,
     ):
         self.enabled = enabled
         self.rate = int(rate)
         self.voice = voice
         self.synth = shutil.which("espeak-ng") or shutil.which("espeak")
+        self.ffmpeg = shutil.which("ffmpeg")
+        self.sound_dir = Path(sound_dir) if sound_dir else None
+        self.recorded: dict[str, Path] = {}
+        if self.sound_dir and self.sound_dir.is_dir():
+            for clip in sorted(self.sound_dir.iterdir()):
+                if clip.suffix.lower() in (".mp3", ".wav", ".ogg", ".flac", ".m4a"):
+                    self.recorded.setdefault(clip.stem.lower(), clip)
         self.cmd = None
         self.cache_dir = Path(tempfile.gettempdir()) / "wildlife_alert_speech"
         self.queue: queue.Queue[str | None] = queue.Queue()
@@ -468,7 +479,7 @@ class SpeechAnnouncer:
             if path:
                 self.cmd = (name, path)
                 break
-        if not self.synth or not self.cmd:
+        if not self.cmd or (not self.synth and not self.recorded):
             return
         try:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -484,6 +495,30 @@ class SpeechAnnouncer:
 
     def _wav_for(self, species: str) -> Path:
         safe = "".join(ch if ch.isalnum() else "_" for ch in species.lower()) or "target"
+        clip = self.recorded.get(species.lower())
+        if clip is not None:
+            if clip.suffix.lower() == ".wav":
+                return clip
+            cached = self.cache_dir / f"recorded_{safe}.wav"
+            if cached.exists() and cached.stat().st_size > 0:
+                return cached
+            if self.ffmpeg:
+                tmp = cached.with_name(f"{cached.stem}.tmp.wav")
+                subprocess.run(
+                    [
+                        self.ffmpeg, "-y", "-loglevel", "error", "-i", str(clip),
+                        "-ar", "44100", "-ac", "1", "-sample_fmt", "s16", str(tmp),
+                    ],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=15,
+                )
+                tmp.replace(cached)
+                return cached
+            return clip
+        if not self.synth:
+            raise RuntimeError("no recorded clip and no TTS engine")
         path = self.cache_dir / f"{safe}.wav"
         if path.exists() and path.stat().st_size > 0:
             return path
@@ -527,7 +562,7 @@ class SpeechAnnouncer:
         if not self.enabled:
             return
         names = [s for s in (species or []) if s]
-        if not self.synth or not self.cmd or not self.thread:
+        if not self.cmd or not self.thread:
             print("\a", end="", flush=True)
             return
         for name in names:
@@ -722,6 +757,8 @@ def parse_args(argv=None):
     ap.add_argument("--voice", action="store_true",
                     help="speak detected animal names instead of beeping (default in Expo Mode)")
     ap.add_argument("--voice-rate", type=int, default=150, help="espeak speech rate (words/min)")
+    ap.add_argument("--sound-dir", default=str(BASE_DIR / "assets" / "expo_sounds"),
+                    help="directory of recorded <animal>.mp3/.wav clips (used before espeak)")
     ap.add_argument("--display-scale", type=float, default=1.5, help="on-screen video scale")
     ap.add_argument("--log-dir", default=str(BASE_DIR / "logs"), help="directory for alerts.csv")
     ap.add_argument("--snapshot-dir", default=str(BASE_DIR / "snapshots"), help="directory for alert snapshots")
@@ -746,6 +783,7 @@ def main(argv=None) -> int:
         enabled=not args.no_sound,
         species=PROFILES["expo"].target_classes,
         rate=args.voice_rate,
+        sound_dir=args.sound_dir,
     )
     detector_cache: dict[str, Detector | EnsembleDetector] = {}
 

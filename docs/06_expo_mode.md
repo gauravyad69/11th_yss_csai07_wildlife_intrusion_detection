@@ -10,12 +10,17 @@ This branch adds a simplified, spoken-alert demo mode for the school expo.
   - `cow` and `elephant` come from COCO `yolov8n.onnx` (640 px).
 - **Human/person never alerts:** `Human` (custom model) and `person` (COCO) are
   drawn grey as ignored and excluded from alert tracking.
-- **Spoken alerts instead of beep:** on a confirmed detection the app speaks
-  `"<Animal> detected"` using offline `espeak-ng`, cached as WAV files in
-  `/tmp/wildlife_alert_speech/`, and played through `paplay` / `pw-play` /
-  `aplay`. Speech runs on a background worker so it does not block inference
-  or the camera loop. Terminal bell is the fallback if TTS/audio tools are
-  missing.
+- **Spoken alerts instead of beep:** on a confirmed detection the app plays a
+  **recorded clip** for the species (`monkey.mp3`, `cow.mp3`, `elephant.mp3`,
+  copied from `/path/to/animals/` into `assets/expo_sounds/`). Non-WAV
+  clips are converted once with `ffmpeg` to cached WAV files in
+  `/tmp/wildlife_alert_speech/` and played through `paplay` / `pw-play` /
+  `aplay`. If no recorded clip exists for a species, it falls back to offline
+  `espeak-ng` TTS (`"<Animal> detected"`). Speech runs on a background worker
+  so it does not block inference or the camera loop; terminal bell is the
+  final fallback if audio tools are missing. Use `--sound-dir DIR` to point to
+  another folder of `<animal>.mp3`/`.wav` clips (for example
+  `--sound-dir /path/to/animals`).
 - **False-positive guard for Expo:** the small monkey model can mistake
   out-of-domain images for `Monkey` (e.g. the elephant cutout was scored
   `Monkey 92%` and the COCO person photo `Monkey 65%`). In Expo Mode:
@@ -26,7 +31,8 @@ This branch adds a simplified, spoken-alert demo mode for the school expo.
   in the video window to switch to it (`M` Monkey, `A` Animal, `E` Expo,
   `S` snapshot, `Q`/`Esc` quit).
 - **Flags:** `--expo` selects Expo Mode; `--voice` enables spoken alerts on any
-  profile; `--voice-rate` sets espeak speed (default 150); `--no-sound`
+  profile; `--voice-rate` sets espeak speed (default 150); `--sound-dir`
+  selects recorded clip folder (default `assets/expo_sounds`); `--no-sound`
   disables all audio.
 
 ## Run commands
@@ -63,8 +69,8 @@ cd runtime
 | `/path/to/animals/cow_nobg.png` | `cow 88%`, alert, CSV + snapshot |
 | `/path/to/animals/elephant_nobg.png` | `elephant 87%`, alert, CSV + snapshot; monkey false positive suppressed |
 | `human-only test photo` | `person 90%` ignored, 0 alerts, header-only CSV |
-| TTS/audio | `espeak-ng` generated `monkey.wav`, `cow.wav`, `elephant.wav`; `paplay` exited 0 |
-| Unit tests | 7/7 passing (Expo profile target/ignored class + ensemble human-suppression checks included) |
+| Recorded clips | `monkey.mp3` (1.20 s), `cow.mp3` (1.12 s), `elephant.mp3` (1.36 s) in `assets/expo_sounds/`; converted to cached WAV and played with `paplay` |
+| Unit tests | 8/8 passing (Expo profile target/ignored class + ensemble human-suppression + recorded clip asset checks included) |
 
 **Performance note:** Expo Mode runs two models sequentially (monkey 416 px +
 COCO 640 px), so it is slower than single-model Monkey Watch. In smoke tests

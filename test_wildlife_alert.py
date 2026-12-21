@@ -18,6 +18,7 @@ from wildlife_alert import (
     Detector,
     EnsembleDetector,
     EventLogger,
+    SpeechAnnouncer,
 )
 
 
@@ -104,6 +105,13 @@ class ModelAndProfileTests(unittest.TestCase):
         self.assertIsNotNone(image)
         dets = detector.detect(image)
         self.assertTrue(any(d.species == "Monkey" and d.conf > 0.8 for d in dets), dets)
+
+    def test_expo_recorded_sound_clips_are_present(self):
+        announcer = SpeechAnnouncer(
+            enabled=False,
+            sound_dir=BASE_DIR / "assets" / "expo_sounds",
+        )
+        self.assertEqual(set(announcer.recorded), {"monkey", "cow", "elephant"})
 
     def test_expo_ensemble_detects_monkey_and_suppresses_human(self):
         expo = PROFILES["expo"]

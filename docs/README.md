@@ -26,7 +26,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 - **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
 - **Phone camera module:** [`../phone_camera.py`](../phone_camera.py)
-- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 7/7 passing on `expo-mode` (6/6 on `main`).
+- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 8/8 passing on `expo-mode` (6/6 on `main`).
 - **Main run command:**
 
 ```bash

@@ -64,9 +64,12 @@ cd runtime
   **Monkey** (custom model), **Cow** and **Elephant** (COCO model). Both
   models run in one profile; human/person detections are ignored and never
   alert. Instead of the beep, detected animal names are spoken aloud offline
-  (`espeak-ng` → cached WAV → `paplay`/`pw-play`/`aplay`, with terminal bell
-  fallback). `--voice` enables spoken alerts on any profile; `--no-sound`
-  disables all audio. The `E` hotkey switches to Expo Mode.
+  using recorded clips (`assets/expo_sounds/monkey.mp3`, `cow.mp3`,
+  `elephant.mp3`, converted to cached WAV and played via
+  `paplay`/`pw-play`/`aplay`); species without a recorded clip fall back to
+  `espeak-ng` TTS, with terminal bell as final fallback. `--voice` enables
+  spoken alerts on any profile; `--sound-dir` selects the clip folder;
+  `--no-sound` disables all audio. The `E` hotkey switches to Expo Mode.
 - **Alert confirmation:** a species must appear in at least 3 of the last 5
   processed frames (`--hits 3 --window 5`), with a per-species cooldown
   (`--cooldown 10` s by default).
@@ -81,10 +84,10 @@ cd runtime
 
 **Verified on this laptop (20 Dec 2026)**
 
-- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 7/7 pass
+- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 8/8 pass
   (3-of-5 confirmation, cooldown/re-arm, human/empty never triggers, CSV +
   snapshot, profile class rules, model inference on `test_monkey1.jpg`, Expo
-  ensemble monkey detection + human suppression).
+  ensemble monkey detection + human suppression, recorded Expo sound assets).
 - Still-image inference: `test_monkey1.jpg` → `Monkey 94%` at ~21–31 ms/frame
   on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`, and COCO Animal
   Watch detects `bear 59%` on the same photo (used to exercise the secondary
