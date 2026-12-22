@@ -21,11 +21,12 @@
   adb shell dumpsys media.camera | grep -E 'Device [0-9] is'   # should show closed
   ```
 - [ ] Laptop speaker/audio works; test an animal sound clip and keep `paplay` available (no beep or terminal-bell fallback on `expo-mode`).
+- [ ] Person boxes are hidden by default so a crowded expo hall stays uncluttered; add `--show-ignored` only if demonstrating ignored grey boxes.
 - [ ] Demo props: printed monkey/dog/cat/bird/cow/elephant/human photos (and/or monkey plush), phone stand, tabletop farm model if presenting trials; good lighting; plain background behind target.
 - [ ] Confirm Python environment:
   ```bash
   cd runtime
-  .venv/bin/python -m unittest test_wildlife_alert.py    # 9 tests OK on expo-mode (6 on main)
+  .venv/bin/python -m unittest test_wildlife_alert.py    # 10 tests OK on expo-mode (6 on main)
   ```
 
 ### Optional smoke tests without phone
@@ -62,6 +63,9 @@ cd runtime
 .venv/bin/python wildlife_alert.py --expo
 .venv/bin/python wildlife_alert.py --expo --cooldown 5
 
+# Optional: draw ignored Human/person boxes grey (crowded halls: omit this)
+.venv/bin/python wildlife_alert.py --expo --show-ignored
+
 # Small web dashboard (second terminal; open http://127.0.0.1:8080/)
 .venv/bin/python web_dashboard.py
 
@@ -89,7 +93,7 @@ Expected startup: `Opening source: phone ...` then after ~5–7 s `Phone camera 
    - Show empty scene → no alert.
    - Aim phone at monkey photo/plush → green box `Monkey xx%`; after 3 of last 5 frames → red `ALERT: MONKEY xx%` banner + monkey sound.
    - Show speed (latency ~0.5 s, ~15 fps); optionally move target to show live response.
-4. **Live Animal Watch (1 min):** press `A`; point at printed dog/cat/bird/cow/elephant photo → detect and alert; point at human photo → grey `person (ignored)` and **no alert** (press `M` to show `Human (ignored)` if custom model detects human; note caveat if it doesn't reliably detect human photos). Press `M`/`A` to switch profiles live.
+4. **Live Animal Watch (1 min):** press `A`; point at printed dog/cat/bird/cow/elephant photo → detect and alert; point at human photo → hidden by default and **no alert** (use `--show-ignored` if you want the grey `person (ignored)` / `Human (ignored)` box for the human-challenge demo; note caveat if custom model doesn't reliably detect human photos). Press `M`/`A` to switch profiles live.
 5. **Evidence output (1 min):** open `logs/alerts.csv` (timestamp, profile, species, confidence, latency, frame index, snapshot path) and show annotated snapshot with banner from `snapshots/`.
 6. **Latency story (1 min):** explain found/fixed 2–3 min lag: ORT spin-wait + unbounded frame queue; now reader thread drops stale frames, 2-frame bounded buffer, spinning disabled; measured ~0.4–0.6 s against live clock; CPU dropped from ~470% to ~0.9 core.
 7. **Preliminary results & limitations (1 min):** 94%/62% at 416 px on two photos; human suppression test; COCO `bear 59%` misclassification caveat; no real-monkey field trials yet; planned tabletop trials.

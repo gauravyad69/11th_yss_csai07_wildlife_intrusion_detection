@@ -14,7 +14,7 @@ cd runtime
 .venv/bin/python wildlife_alert.py
 
 # Show the Animal Watch profile first (COCO animals: dog, cat, bird, cow,
-# elephant, sheep, horse, bear, zebra, giraffe; person is always ignored)
+# elephant, sheep, horse, bear, zebra, giraffe; person is ignored and hidden)
 .venv/bin/python wildlife_alert.py --profile animals
 
 # Expo Mode (expo-mode branch): Monkey + Cow + Elephant with animal sound alerts
@@ -39,6 +39,7 @@ cd runtime
 .venv/bin/python wildlife_alert.py --conf 0.5 --hits 3 --window 5 --cooldown 10
 .venv/bin/python wildlife_alert.py --no-display            # terminal only
 .venv/bin/python wildlife_alert.py --no-sound              # disable all alert sounds
+.venv/bin/python wildlife_alert.py --show-ignored          # draw ignored Human/person boxes (grey)
 ```
 
 **What it does**
@@ -60,14 +61,16 @@ cd runtime
   leaves CPU headroom for the camera/decoder/display pipeline (the app uses
   roughly one core instead of saturating all four). Use `--threads` to adjust.
 - **Monkey Watch (primary):** custom `monkey_yolov8n_416.onnx` with classes
-  `Monkey` and `Human`; only `Monkey` can alert, `Human` is drawn grey as
-  `Human (ignored)`.
+  `Monkey` and `Human`; only `Monkey` can alert. `Human` never alerts and its
+  box is hidden by default (`--show-ignored` draws it grey as `Human (ignored)`).
 - **Animal Watch (secondary):** `yolov8n.onnx` (COCO) restricted to the ten
-  selected animal classes; `person` is ignored and never alerts.
+  selected animal classes; `person` is ignored, never alerts, and is not drawn
+  by default (`--show-ignored` shows grey `person (ignored)` boxes).
 - **Expo Mode (`--expo`, branch `expo-mode`):** exactly three animals —
   **Monkey** (custom model), **Cow** and **Elephant** (COCO model). Both
-  models run in one profile; human/person detections are ignored and never
-  alert. **There are no beeps on this branch:** every alert plays an animal
+  models run in one profile; human/person detections are ignored, never alert,
+  and are hidden by default so background people don't clutter the view (use
+  `--show-ignored` for the human-challenge demo). **There are no beeps on this branch:** every alert plays an animal
   sound instead. Recorded clips in `assets/expo_sounds/` cover `monkey.mp3`,
   `cow.mp3`, `elephant.mp3` (Expo Mode) plus `dog.mp3` and `horse.mp3` (Animal
   Watch); non-WAV clips are converted once with `ffmpeg` to cached WAV files in
@@ -97,18 +100,19 @@ cd runtime
 
 **Verified on this laptop (20 Dec 2026)**
 
-- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 9/9 pass
+- Unit tests: `.venv/bin/python -m unittest -v test_wildlife_alert.py` — 10/10 pass
   (3-of-5 confirmation, cooldown/re-arm, human/empty never triggers, CSV +
   snapshot, profile class rules, model inference on `test_monkey1.jpg`, Expo
   ensemble monkey detection + human suppression, recorded animal sound assets,
-  dashboard session filtering/state).
+  dashboard session filtering/state, ignored boxes hidden by default).
 - Still-image inference: `test_monkey1.jpg` → `Monkey 94%` at ~21–31 ms/frame
   on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`, and COCO Animal
   Watch detects `bear 59%` on the same photo (used to exercise the secondary
   profile end-to-end). Alert fired on frame 3 in both tests, CSV and snapshot
   written as expected.
 - Human suppression: `human-only test photo` with Animal Watch yields
-  `person 90%` / `person 38%` as ignored, 0 alerts, empty CSV.
+  `person 90%` / `person 38%` as ignored (not drawn by default), 0 alerts,
+  empty CSV.
 - Live phone camera: Android phone A over ADB, 640×480 @ 15 FPS. Verified
   end-to-end against a live on-screen clock: the decoded phone frame is
   ~0.4–0.6 s behind real time, constant over an 8–9 s run, including while

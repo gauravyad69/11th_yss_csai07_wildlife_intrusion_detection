@@ -19,14 +19,14 @@ These docs record what was built, tested, measured, learned, and still needs to 
 
 - **Primary target:** monkeys (custom YOLOv8n model, classes `Monkey` and `Human`).
 - **Secondary profile:** COCO YOLOv8n restricted to 10 animal classes; `person` is always ignored.
-- **Human rule:** human/person detections never trigger alerts.
+- **Human rule:** human/person detections never trigger alerts and their boxes are hidden by default (`--show-ignored` draws them grey).
 - **Alert logic:** target must appear in at least **3 of the last 5 processed frames**; per-species cooldown default **10 s**.
 - **Alert outputs:** red on-screen banner, bounding box, animal alert sound (recorded clip or TTS fallback; `expo-mode` branch has no beep), CSV log row, annotated JPEG snapshot.
 - **Camera:** Android phone A (Android 16) over ADB using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
 - **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
 - **Phone camera module:** [`../phone_camera.py`](../phone_camera.py)
-- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 9/9 passing on `expo-mode` (6/6 on `main`).
+- **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 10/10 passing on `expo-mode` (6/6 on `main`).
 - **Web dashboard:** [`../web_dashboard.py`](../web_dashboard.py) — stdlib local dashboard (`http://127.0.0.1:8080/`).
 - **Main run command:**
 
@@ -45,7 +45,7 @@ cd runtime
 | Live phone camera end-to-end latency | **~0.4–0.6 s constant**, measured against a live on-screen millisecond clock |
 | Live processed frame rate after latency fix | **~15.2 FPS** with zero steady drops after the startup warm-up burst |
 | Process CPU after fix | ~92% of one core (~0.9 core) total; before fix ~470% (all four cores saturated) |
-| Human suppression | COCO `person 90%` / `person 38%` shown as ignored; 0 alerts, empty CSV |
+| Human suppression | COCO `person 90%` / `person 38%` ignored (boxes hidden by default); 0 alerts, empty CSV |
 | Audio (expo-mode) | Recorded `monkey/cow/elephant/dog/horse` clips played via `paplay` (exit 0); no beep |
 | Unit tests | 6/6 passing |
 

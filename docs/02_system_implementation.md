@@ -157,7 +157,7 @@ Rules:
 
 - Only one profile runs at a time (avoids doubling inference time).
 - Detections whose class is in neither target nor ignored are discarded by `Detector.detect`.
-- Ignored classes are still returned as `Detection(..., ignored=True)` so they can be drawn grey as `<class> (ignored)` in the UI, but they are excluded from `best_conf` passed to the tracker.
+- Ignored classes are still returned as `Detection(..., ignored=True)` so Expo's overlap guard can use them, but they are excluded from `best_conf` passed to the tracker. Their boxes are hidden by default; `--show-ignored` draws them grey as `<class> (ignored)`.
 - Confidence defaults: `--conf 0.40`, NMS `--iou 0.45`.
 - Model names come from `<model>.onnx.names` if present; otherwise inferred from output shape (COCO 80 classes or generic `class_N`).
 
@@ -206,7 +206,7 @@ Default directory `snapshots/` (`--snapshot-dir`).
 ### UI (`annotate_frame`)
 
 - Frame copy with rectangles:
-  - Alert/confirmed target while alert active: red `(20,20,230)`; normal target: green `(20,170,20)`; ignored class: grey `(150,150,150)` with label `Human (ignored)` / `person (ignored)`.
+  - Alert/confirmed target while alert active: red `(20,20,230)`; normal target: green `(20,170,20)`; ignored class (only with `--show-ignored`): grey `(150,150,150)` with label `Human (ignored)` / `person (ignored)`.
   - Label text uses confidence percentage for targets.
 - Top status bar: profile label, smoothed FPS, processing latency in ms.
 - Bottom alert banner (above help bar): red bar `ALERT: MONKEY 94%` (or multiple species sorted by confidence).

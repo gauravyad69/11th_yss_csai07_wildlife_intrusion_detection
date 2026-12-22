@@ -15,7 +15,8 @@ Features
   cooldown (default 10 s).
 * On-screen alert banner, animal alert sounds (recorded clips; no beeps),
   CSV event log, JPEG snapshot per event.
-* Human / person detections are shown as ignored and NEVER trigger an alert.
+* Human / person detections NEVER trigger an alert; their boxes are hidden
+  by default (pass --show-ignored to draw them grey as "(ignored)").
 """
 
 from __future__ import annotations
@@ -611,11 +612,14 @@ def annotate_frame(
     latency_ms: float,
     banner: dict[str, float] | None,
     display_scale: float = 1.0,
+    show_ignored: bool = False,
 ) -> np.ndarray:
     img = frame.copy()
     alert_active = bool(banner)
 
     for det in detections:
+        if det.ignored and not show_ignored:
+            continue
         x1, y1, x2, y2 = det.box.astype(int)
         h, w = img.shape[:2]
         x1, x2 = max(0, min(w - 1, x1)), max(0, min(w - 1, x2))
@@ -724,6 +728,8 @@ def parse_args(argv=None):
     # output / UI
     ap.add_argument("--no-display", action="store_true", help="headless mode (terminal output only)")
     ap.add_argument("--no-sound", action="store_true", help="disable all alert sounds")
+    ap.add_argument("--show-ignored", action="store_true",
+                    help="draw ignored Human/person boxes in grey (default: hidden)")
     ap.add_argument("--voice", action="store_true",
                     help="deprecated/no-op: alerts always use animal sounds/TTS unless --no-sound")
     ap.add_argument("--voice-rate", type=int, default=150, help="espeak speech rate for TTS fallback (words/min)")
@@ -929,6 +935,7 @@ def main(argv=None) -> int:
                 latency_ms,
                 banner,
                 display_scale=args.display_scale,
+                show_ignored=args.show_ignored,
             )
 
             if triggered:

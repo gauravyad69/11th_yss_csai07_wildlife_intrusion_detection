@@ -19,9 +19,11 @@ from wildlife_alert import (
     PROFILES,
     AlertSoundPlayer,
     ConfirmationTracker,
+    Detection,
     Detector,
     EnsembleDetector,
     EventLogger,
+    annotate_frame,
 )
 
 
@@ -78,6 +80,24 @@ class EventLoggerTests(unittest.TestCase):
             self.assertEqual(rows[0]["profile"], "monkey")
             self.assertEqual(rows[0]["event_id"], event_id)
             self.assertEqual(rows[0]["snapshot"], str(snap))
+
+
+class DrawingTests(unittest.TestCase):
+    def test_ignored_person_boxes_hidden_by_default(self):
+        frame = np.full((120, 160, 3), 90, dtype=np.uint8)
+        person = Detection(
+            box=np.array([20, 20, 90, 100]),
+            species="person",
+            conf=0.9,
+            ignored=True,
+        )
+        base = annotate_frame(frame, [], "Expo Mode", 10.0, 50.0, None)
+        hidden = annotate_frame(frame, [person], "Expo Mode", 10.0, 50.0, None)
+        shown = annotate_frame(
+            frame, [person], "Expo Mode", 10.0, 50.0, None, show_ignored=True
+        )
+        self.assertTrue(np.array_equal(base, hidden))
+        self.assertFalse(np.array_equal(base, shown))
 
 
 class ModelAndProfileTests(unittest.TestCase):

@@ -9,8 +9,12 @@ There are **no beeps** anywhere on this branch.
 - **Exactly three animals:** `Monkey`, `cow`, `elephant`.
   - `Monkey` comes from the custom `monkey_yolov8n_416.onnx` model.
   - `cow` and `elephant` come from COCO `yolov8n.onnx` (640 px).
-- **Human/person never alerts:** `Human` (custom model) and `person` (COCO) are
-  drawn grey as ignored and excluded from alert tracking.
+- **Human/person never alerts or clutters the screen:** `Human` (custom model)
+  and `person` (COCO) are excluded from alert tracking and their boxes are
+  **hidden by default** (important at a busy expo with many people in frame).
+  The detections are still produced internally so the overlap guard can use
+  them. Pass `--show-ignored` to draw them grey as `Human/person (ignored)` for
+  the human-challenge demo.
 - **Animal sounds instead of beeps:** on a confirmed detection the app plays a
   **recorded animal clip** for the species. `assets/expo_sounds/` contains
   `monkey.mp3`, `cow.mp3`, `elephant.mp3` (Expo Mode) and `dog.mp3`,
@@ -36,7 +40,8 @@ There are **no beeps** anywhere on this branch.
 - **Flags:** `--expo` selects Expo Mode; `--sound-dir` selects the recorded
   clip folder (default `assets/expo_sounds`); `--voice-rate` sets the espeak
   TTS fallback speed (default 150); `--no-sound` disables all audio; `--voice`
-  is kept as a deprecated no-op because animal sounds are always used.
+  is kept as a deprecated no-op because animal sounds are always used;
+  `--show-ignored` draws ignored Human/person boxes grey (default: hidden).
 
 ## Run commands
 
@@ -59,9 +64,12 @@ cd runtime
 .venv/bin/python wildlife_alert.py --expo --source image --image /path/to/animals/elephant_nobg.png \
   --max-frames 8 --no-display
 
-# Human suppression check (0 alerts)
+# Human suppression check (0 alerts, no grey boxes drawn by default)
 .venv/bin/python wildlife_alert.py --expo --source image --image /path/to/human_test.jpg \
   --max-frames 8 --no-display --log-dir /tmp/expo_human/logs --snapshot-dir /tmp/expo_human/snapshots
+
+# Optional: show ignored Human/person boxes as grey (human-challenge demo)
+.venv/bin/python wildlife_alert.py --expo --source phone --show-ignored
 ```
 
 ## Verified results on this laptop (22 Dec 2026)
@@ -71,11 +79,11 @@ cd runtime
 | `test_monkey1.jpg` | `Monkey 94%`, alert on frame 3, CSV + snapshot, monkey sound alert |
 | `/path/to/animals/cow_nobg.png` | `cow 88%`, alert, CSV + snapshot |
 | `/path/to/animals/elephant_nobg.png` | `elephant 87%`, alert, CSV + snapshot; monkey false positive suppressed |
-| `human-only test photo` | `person 90%` ignored, 0 alerts, header-only CSV |
+| `human-only test photo` | `person 90%` ignored (box hidden by default), 0 alerts, header-only CSV |
 | Recorded clips | `monkey.mp3` (1.20 s), `cow.mp3` (1.12 s), `elephant.mp3` (1.36 s), `dog.mp3` (1.28 s), `horse.mp3` (1.20 s) in `assets/expo_sounds/`; converted to cached WAVs in `/tmp/wildlife_alert_sounds/` and played with `paplay` |
 | Audio smoke tests | Expo image runs for Monkey, Cow and Elephant each fired one alert with `audio=animal sounds`; no beeps or terminal bell in code path |
 | Web dashboard | `/api/state` returned live status/counts/alerts; `/` HTML 10.7 KB; `/snapshot/<file>` returned 200 JPEG; dashboard shows `app offline` when status is stale |
-| Unit tests | 9/9 passing (Expo profile target/ignored class + ensemble human-suppression + recorded clip asset + dashboard checks) |
+| Unit tests | 10/10 passing (including ignored boxes hidden by default; Expo profile target/ignored class + ensemble human-suppression + recorded clip asset + dashboard checks) |
 
 **Performance note:** Expo Mode runs two models sequentially (monkey 416 px +
 COCO 640 px), so it is slower than single-model Monkey Watch. In smoke tests
@@ -124,8 +132,9 @@ For a clean expo demo you can use separate folders, e.g. app with
 1. **Three-card flip demo:** print/lasercut A4 or A5 cards for Monkey, Cow,
    Elephant. Hold each card steady for ~2 seconds, then swap. Keep the card
    large and centered; avoid other animal pictures in the background.
-2. **Human challenge:** invite visitors to wave at the camera — show the grey
-   `person (ignored)` box and explain that humans never trigger an alert.
+2. **Human challenge:** normally person boxes are hidden so a busy hall stays
+   clean. For the demo, launch with `--show-ignored` to show grey
+   `person (ignored)` boxes and explain that humans never trigger an alert.
 3. **"Try to fool it" honesty corner:** show a random object, a human photo, or
    an unusual angle and explain false positives/confidence thresholds. Judges
    appreciate honest limitations.
