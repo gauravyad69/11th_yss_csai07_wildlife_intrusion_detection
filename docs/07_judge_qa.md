@@ -136,8 +136,8 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
 33. **What models do you use?**
     YOLOv8n. The custom monkey model has classes `Monkey` and `Human` and is exported at 320, 416, and 640 px. Animal Watch uses COCO YOLOv8n at 640 px, filtered to ten animals.
 
-34. **Did you train the model?**
-    No. We used pre-trained/exported models: a public monkey YOLOv8n model exported locally to ONNX, and a COCO YOLOv8n export. Our contribution is integration, alert logic, latency engineering, and evaluation. Training on local data is future work.
+34. **Did you train the model? Who built it?**
+    No, we did not train either model. The YOLOv8 architecture/framework is from Ultralytics (Jocher, Chaurasia & Qiu, 2023). The COCO model is a pre-exported YOLOv8n ONNX from the public HuggingFace repo `SpotLab/YOLOv8Detection`, trained on COCO. The monkey model weights come from the public HuggingFace repo `priencelucifer/MONKEY_DETECTION_YOLOV8`; we do not have the uploader's training details and did not verify their dataset. We exported that monkey `.pt` locally to ONNX at 320/416/640 px using Ultralytics. Our contribution is the system integration, alert logic, latency engineering, and evaluation; training/fine-tuning on local Nepali data is future work.
 
 35. **Why YOLOv8n?**
     It is small, fast on CPU, easy to export to ONNX, and gives a good speed/accuracy trade-off for a laptop-only system. It is not necessarily the best possible detector.
