@@ -1,0 +1,41 @@
+source,start_s,end_s,initial_ground_truth,reviewed_ground_truth,scene,preset_px,frames,frames_with_monkey_label,peak_monkey_confidence,alerts,first_alert_source_s,elapsed_processing_s,mean_ms_per_frame,median_ms_per_frame,processing_fps,first_alert_review,review_note
+Swayambhu,18,24.0,present,present,Small monkeys near stone steps and a dog in foreground,416,90,70,0.8446,1,18.133,2.431959,27.022,26.675,37.007,non_monkey,First and only alert boxed the foreground dog; real monkeys were in the background.
+Swayambhu,18,24.0,present,present,Small monkeys near stone steps and a dog in foreground,640,90,70,0.8843,1,18.133,6.062959,67.366,62.429,14.844,non_monkey,First and only alert boxed the foreground dog; real monkeys were in the background.
+Swayambhu,41,47.0,present,present,Moving monkey in backlight and others at left railing,416,90,87,0.8827,1,41.133,2.865054,31.834,30.578,31.413,monkey,
+Swayambhu,41,47.0,present,present,Moving monkey in backlight and others at left railing,640,90,90,0.8839,1,41.133,5.712608,63.473,62.297,15.755,monkey,
+Swayambhu,58,64.0,present,present,Two close monkeys on a stone ledge,416,90,87,0.913,1,58.133,3.377397,37.527,36.128,26.648,monkey,
+Swayambhu,58,64.0,present,present,Two close monkeys on a stone ledge,640,90,90,0.944,1,58.133,7.51419,83.491,80.727,11.977,monkey,
+Swayambhu,78,84.0,present,present,Group of moving monkeys with a person nearby,416,90,80,0.8753,1,78.2,2.667306,29.637,28.962,33.742,monkey,
+Swayambhu,78,84.0,present,present,Group of moving monkeys with a person nearby,640,90,90,0.8984,1,78.133,7.59572,84.397,78.751,11.849,monkey,
+Swayambhu,98,104.0,present,present,Group of monkeys with overlapping bodies and shadows,416,90,90,0.8292,1,98.133,4.204386,46.715,41.408,21.406,monkey,
+Swayambhu,98,104.0,present,present,Group of monkeys with overlapping bodies and shadows,640,90,90,0.8775,1,98.133,7.775422,86.394,76.418,11.575,monkey,
+Swayambhu,117,123.0,present,present,Monkeys on ledge and steps with a person ascending,416,90,62,0.8663,1,117.133,2.732937,30.366,28.865,32.932,monkey,
+Swayambhu,117,123.0,present,present,Monkeys on ledge and steps with a person ascending,640,90,64,0.8993,1,117.133,6.941008,77.122,70.276,12.966,monkey,
+Swayambhu,139,145.0,absent,present,People on stone stairs and prayer flags,416,90,0,,0,,3.987325,44.304,43.956,22.572,no_alert,Unannotated neighboring frames confirm a briefly visible monkey at the left edge; initial label corrected.
+Swayambhu,139,145.0,absent,present,People on stone stairs and prayer flags,640,90,3,0.7166,1,139.933,6.043947,67.155,65.057,14.891,monkey,Unannotated neighboring frames confirm a briefly visible monkey at the left edge; initial label corrected.
+Swayambhu,179,185.0,absent,absent,People and vendor on stone steps,416,90,0,,0,,4.251621,47.24,44.434,21.168,no_alert,
+Swayambhu,179,185.0,absent,absent,People and vendor on stone steps,640,90,51,0.7918,1,181.267,8.205176,91.169,83.605,10.969,non_monkey,Box on shaded stair-side stonework.
+Swayambhu,219,225.0,absent,absent,Shrine statue and people entering the steps,416,90,2,0.633,0,,2.919549,32.439,30.258,30.827,no_alert,
+Swayambhu,219,225.0,absent,absent,Shrine statue and people entering the steps,640,90,3,0.581,0,,7.569881,84.11,78.407,11.889,no_alert,
+Swayambhu,260,266.0,absent,absent,Painted tree and people sitting on steps,416,90,0,,0,,4.17257,46.362,47.806,21.569,no_alert,
+Swayambhu,260,266.0,absent,absent,Painted tree and people sitting on steps,640,90,0,,0,,6.801418,75.571,69.124,13.233,no_alert,
+Swayambhu,298,304.0,absent,absent,Backlit stairway and seated visitors,416,90,2,0.4589,0,,3.825497,42.506,37.429,23.526,no_alert,
+Swayambhu,298,304.0,absent,absent,Backlit stairway and seated visitors,640,90,0,,0,,6.299606,69.996,65.805,14.287,no_alert,
+Swayambhu,339,345.0,absent,absent,Visitors on stone stairs and vendors,416,90,0,,0,,3.073952,34.155,32.922,29.278,no_alert,
+Swayambhu,339,345.0,absent,absent,Visitors on stone stairs and vendors,640,90,0,,0,,7.177065,79.745,76.86,12.54,no_alert,
+Swayambhu,419,425.0,absent,absent,Black and white dog and visitors on steps,416,90,11,0.7479,1,419.133,3.126706,34.741,33.309,28.784,non_monkey,Boxes included the dog or the stair-side stonework.
+Swayambhu,419,425.0,absent,absent,Black and white dog and visitors on steps,640,90,33,0.7101,1,419.133,7.201018,80.011,77.253,12.498,non_monkey,Boxes included the dog or the stair-side stonework.
+Swayambhu,539,545.0,absent,absent,Backlit view up long stairs and railings,416,90,5,0.5274,1,542.333,3.188467,35.427,33.002,28.227,non_monkey,Box on stair-side stonework and railing.
+Swayambhu,539,545.0,absent,absent,Backlit view up long stairs and railings,640,90,13,0.5363,1,539.6,7.069064,78.545,77.04,12.732,non_monkey,Box on stair-side stonework and railing.
+Swayambhu,1197,1203.0,absent,absent,Visitors passing stalls and brick walls,416,90,4,0.6215,1,1197.2,3.073458,34.15,32.52,29.283,non_monkey,Box on a person.
+Swayambhu,1197,1203.0,absent,absent,Visitors passing stalls and brick walls,640,90,1,0.5161,0,,9.271144,103.013,98.912,9.708,no_alert,
+Swayambhu,1398,1404.0,absent,absent,Stupa roof and people in foreground,416,90,0,,0,,3.098391,34.427,32.871,29.047,no_alert,
+Swayambhu,1398,1404.0,absent,absent,Stupa roof and people in foreground,640,90,1,0.4012,0,,7.465717,82.952,77.748,12.055,no_alert,
+Swayambhu,1458,1464.0,present,present,Two resting monkeys on a shrine ledge,416,90,90,0.8951,1,1458.133,2.995287,33.281,32.676,30.047,monkey,
+Swayambhu,1458,1464.0,present,present,Two resting monkeys on a shrine ledge,640,90,90,0.9095,1,1458.133,7.720883,85.788,77.273,11.657,monkey,
+Swayambhu,1473,1479.0,present,present,Resting monkeys at right edge before the camera turns,416,90,26,0.7407,1,1473.133,2.60591,28.955,28.728,34.537,monkey,
+Swayambhu,1473,1479.0,present,present,Resting monkeys at right edge before the camera turns,640,90,41,0.8305,1,1473.133,6.021107,66.901,65.172,14.947,monkey,
+Swayambhu,1518,1524.0,absent,absent,Visitors and small shrines in a plaza,416,90,1,0.4601,0,,2.6234,29.149,28.814,34.307,no_alert,
+Swayambhu,1518,1524.0,absent,absent,Visitors and small shrines in a plaza,640,90,1,0.4561,0,,5.953649,66.152,65.36,15.117,no_alert,
+Swayambhu,1578,1584.0,absent,absent,People and souvenirs at market stalls,416,90,1,0.5575,0,,2.763694,30.708,28.406,32.565,no_alert,
+Swayambhu,1578,1584.0,absent,absent,People and souvenirs at market stalls,640,90,3,0.5352,1,1578.267,6.049709,67.219,65.26,14.877,non_monkey,Box on a cropped foreground passerby.
