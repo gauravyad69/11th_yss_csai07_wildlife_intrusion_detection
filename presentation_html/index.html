@@ -95,26 +95,20 @@
   .toc-backup strong{color:var(--navy);}
 
   /* ---------- slide 3 · motivation + objectives ---------- */
-  .motivation-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:44px;flex:1;min-height:0;align-items:center;}
+  .motivation-grid{display:grid;grid-template-columns:1.24fr .86fr;gap:48px;flex:1;min-height:0;align-items:center;}
   .mot-lead{font-family:var(--font-title);font-size:27px;line-height:1.18;color:var(--navy);margin:0 0 12px;font-weight:700;}
-  .mot-copy{margin:0 0 20px;font-size:15px;line-height:1.55;color:var(--ink);}
-  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--line-strong);border-bottom:1px solid var(--line);margin-bottom:18px;}
-  .stat{padding:14px 12px;border-left:1px solid var(--line);}
-  .stat:first-child{border-left:none;padding-left:0;}
+  .mot-copy{margin:0 0 16px;font-size:16px;line-height:1.45;color:var(--ink);}
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-block:1px solid var(--line-strong);padding:14px 0;margin-bottom:18px;}
   .stat-num{font-family:var(--font-title);font-size:38px;line-height:1;font-weight:700;color:var(--navy);white-space:nowrap;}
   .stat-num small{display:block;font-family:var(--font-body);font-size:12px;font-weight:700;color:var(--amber);margin-top:5px;}
-  .stat span{display:block;font-size:12.3px;line-height:1.42;color:var(--muted);margin-top:5px;}
+  .stat span{display:block;font-size:13px;line-height:1.4;color:var(--muted);margin-top:5px;}
   .stat span strong{color:var(--ink);}
-  .mot-opportunity{margin:0;font-size:14px;line-height:1.55;color:var(--muted);}
-  .mot-opportunity strong{color:var(--navy);}
-  .mot-evidence{width:260px;max-width:100%;margin:0 auto;padding:6px;}
+  .mot-evidence{padding:7px;}
   .slide-motivation .s-body{justify-content:center;}
-  .objectives{background:var(--blue-card-2);border:1px solid var(--line);border-left:4px solid var(--amber);padding:24px 26px 22px;}
-  .objectives h3{font-family:var(--font-title);font-size:31px;line-height:1.1;color:var(--navy);margin:0 0 3px;}
-  .obj-kicker{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.05px;text-transform:uppercase;color:var(--amber);margin:0 0 10px;}
-  .obj-list{list-style:none;margin:0;padding:0;}
-  .obj-list li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.48;color:var(--ink);}
-  .obj-list b{font-family:var(--font-mono);font-size:11px;color:var(--amber);padding-top:3px;}
+  .objectives h3{font-family:var(--font-title);font-size:26px;line-height:1.1;color:var(--navy);margin:0 0 10px;}
+  .obj-list{margin:0;padding-left:24px;font-size:16px;line-height:1.45;color:var(--ink);}
+  .obj-list li+li{margin-top:6px;}
+  .obj-list li::marker{color:var(--amber);font-weight:700;}
   .obj-list strong{color:var(--navy);}
 
   /* ---------- slide 4 · research design ---------- */
@@ -252,7 +246,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026) · Computer Science and Artificial Intelligence</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </div>
 
     <div class="title-grid">
@@ -289,7 +283,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">02</span>
@@ -331,7 +325,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">03</span>
@@ -341,8 +335,8 @@
     <div class="s-body">
       <div class="motivation-grid">
         <div class="mot-left">
-          <p class="mot-lead">Wild animals damage crops. People still guard fields by hand.</p>
-          <p class="mot-copy">Chasing animals, using scarecrows, and guarding fields happen after a threat appears. Camera traps and cloud systems need extra equipment, internet, and ongoing costs. Many households already have a spare Android phone and a regular laptop.</p>
+           <p class="mot-lead">Crop raiding costs families income.</p>
+           <p class="mot-copy">Farmers often guard fields by hand. A spare phone and laptop could give them an earlier warning.</p>
           <div class="stats-row">
             <div class="stat">
               <div class="stat-num">74%</div>
@@ -357,21 +351,19 @@
               <span><strong>average macaque loss</strong> per household<br>4.2% of maize &amp; rice income · Koirala et al. (2021)</span>
             </div>
           </div>
-          <figure class="shot mot-evidence">
-            <img src="assets/field_monkey_81.jpg" alt="Dusk field-test screenshot showing Monkey Watch detecting a real monkey on a wall at 81% confidence">
-          </figure>
-        </div>
-
-        <aside class="objectives">
-          <h3>Objectives</h3>
-          <p class="obj-kicker">Our goals</p>
-          <ol class="obj-list">
-            <li><b>01</b><div>Build an <strong>offline early-warning system</strong> with an unused Android phone and a regular laptop processor.</div></li>
-            <li><b>02</b><div>Detect <strong>monkeys first</strong>, with ten selected animals as a second option. Do not alert on people.</div></li>
-            <li><b>03</b><div>Confirm an alert in <strong>3 of the last 5 frames</strong>. Wait 10 s before another alert. Then show a banner, beep, add a CSV row, and save a marked-up JPEG.</div></li>
-            <li><b>04</b><div><strong>Test and measure:</strong> tabletop and low-light tests; alert time, CPU use, and 416 vs 640 px input size.</div></li>
-          </ol>
-        </aside>
+           <div class="objectives">
+             <h3>Objectives</h3>
+             <ol class="obj-list">
+               <li>Build an <strong>offline early-warning system</strong> with a phone and laptop.</li>
+               <li>Detect monkeys first and ignore detections labelled as people.</li>
+               <li>Confirm detections before sending and saving alerts.</li>
+               <li>Measure processing speed and compare the two input sizes.</li>
+             </ol>
+           </div>
+         </div>
+         <figure class="shot mot-evidence">
+           <img src="assets/field_monkey_81.jpg" alt="Dusk field-test screenshot showing Monkey Watch detecting a real monkey on a wall at 81% confidence">
+         </figure>
       </div>
     </div>
     <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">03 / 08</span></footer>
@@ -384,7 +376,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">04</span>
@@ -448,7 +440,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">05</span>
@@ -514,7 +506,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">06</span>
@@ -551,7 +543,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026) · Computer Science and Artificial Intelligence</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </div>
 
     <div class="thanks-grid">
@@ -588,7 +580,7 @@
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
         <span class="event">11th Young Scientists Summit (YSS-2026)</span>
       </div>
-      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
     </header>
     <div class="s-title-row">
       <span class="sec-mark">Backup</span>
