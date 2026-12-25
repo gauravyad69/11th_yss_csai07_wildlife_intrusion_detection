@@ -87,9 +87,10 @@ The final `.docx` contains:
 
 The abstract was written before hands-on implementation. The actual system is more complete in some places and uses a different camera transport. Be transparent about this in the presentation and report.
 
-| Topic | Abstract wording | Actual implementation (20 Dec 2026) |
+| Topic | Abstract wording | Actual implementation (updated 25 Dec 2026) |
 |---|---|---|
-| Phone→laptop video transport | “Smartphone streams 640 × 480 MJPEG video over a local hotspot or USB”; materials list a “Free IP-camera/MJPEG streaming application on the phone” | Live phone camera uses **ADB + `scrcpy --video-source=camera` + `ffmpeg`** (no phone app installed, no MJPEG app needed). MJPEG URL, single-JPEG, webcam, and still-image sources are still supported by `wildlife_alert.py` as fallbacks. Tested over wireless ADB to the Android phone A; final demo uses a USB ADB cable for stability/lowest jitter (wireless is the backup). |
+| Phone→laptop video transport | “Smartphone streams 640 × 480 MJPEG video over a local hotspot or USB”; materials list a “Free IP-camera/MJPEG streaming application on the phone” | Live phone camera uses **ADB + `scrcpy --video-source=camera` + `ffmpeg`** (no phone app installed, no MJPEG app needed). MJPEG URL, single-JPEG, webcam, and still-image sources are still supported by `wildlife_alert.py` as fallbacks. ADB was tested over wireless TCP to the Android phone A; fully cable-free operation over the phone's own hotspot is supported with `--hotspot` (after `adb tcpip 5555` once). USB remains the lowest-jitter fallback. |
+| Detection profiles | Two switchable profiles: Monkey Watch and Animal Watch | Three live profiles: Monkey Watch, Animal Watch, and **Combined (Monkey + Animals)** (`--profile combined`), which runs both models on every frame and alerts on `Monkey` or any of the 10 selected animals while ignoring `Human`/`person`. Separately, six locked experiment presets (`--experiment exp_monkey_416` etc., listed by `--list-experiments`) cover baseline vs. 640/320 Monkey comparisons, Animal Watch pilot, and Combined variants without changing the live profiles. Live profiles switch via keyboard (`M`/`A`/`B`), laptop touchscreen buttons, or phone volume keys. |
 | Animal Watch class list | Abstract lists dog, cat, bird, cow, elephant | Implementation supports 10 COCO animal classes: dog, cat, bird, cow, elephant, sheep, horse, bear, zebra, giraffe. `person` is always ignored. |
 | Model input size | 416 px recommended for Monkey Watch, with 640/320 variants for comparison | Confirmed: Monkey Watch defaults to `monkey_yolov8n_416.onnx` (416 px); 320/640 variants exist and were benchmarked. Animal Watch uses COCO at 640 px. |
 | Human handling | Human never triggers alerts | Implemented: `Human` in monkey profile and `person` in animal profile are shown grey as “ignored” and excluded from tracker/history/alerts. |
@@ -97,6 +98,7 @@ The abstract was written before hands-on implementation. The actual system is mo
 | Preliminary results in abstract | 92% and 69% on two sample photos; ~56 ms/frame older benchmark; live pipeline to be evaluated | Live pipeline now built and validated: single-image 416 px results 94% and 62%; 640 px 92% and 69%; live phone camera measured ~0.4–0.6 s end-to-end latency after fix; live phone test detected `Monkey 76%` with 30 ms processing latency. |
 | Planned controlled trials | 20 positive + 15 negative tabletop trials | **Not yet completed.** These remain the main experimental work to do before YSS (or clearly present current results as preliminary engineering validation). |
 | Android/phone side code | Earlier plans/scripts included phone-side inference over ADB (`adb_phone_detect.py`) | Final architecture runs inference on the laptop only. `adb_phone_detect.py` and `mobile/` remain as earlier/reference work and are not used by `wildlife_alert.py`. |
+| Field controls / remote view | Not specified in abstract; keyboard/mouse demo assumed | Keyboard (`M`/`A`/`B`/`S`/`Q`), large laptop touchscreen buttons, phone hardware volume keys over ADB, and an optional phone web dashboard (`--dashboard`: live annotated preview, profile switch, Snapshot, detections, recent alerts). The phone still runs no custom app. |
 
 ## 5. What has been completed vs. what remains
 
@@ -105,19 +107,27 @@ The abstract was written before hands-on implementation. The actual system is mo
 - YSS extended abstract finalized and saved with template header/logo, 2 figures, 4 references, no placeholders.
 - Abstract figure assets created and embedded.
 - Final runtime built:
-  - `wildlife_alert.py` (profiles, alert logic, UI, logging, snapshots, audio, CLI)
+  - `wildlife_alert.py` (three live profiles including combined, six locked experiment presets, alert logic, UI, complete append-only background logging in `logs/frames.jsonl` + `logs/events.jsonl` + `logs/alerts.csv`, snapshots, audio, CLI)
   - `phone_camera.py` (ADB phone camera, low-latency bounded buffer)
-  - `test_wildlife_alert.py` (6 unit tests passing)
+  - `field_controls.py` (touchscreen buttons + phone volume-key listener)
+  - `wireless_adb.py` (phone hotspot ADB auto-connect)
+  - `dashboard.py` (optional phone-accessible web dashboard: live MJPEG preview, profile switching, Snapshot, live detections/ignored, alert banner, recent alerts/snapshot links, LAN URL + ADB reverse)
+  - `launcher.py` + `launcher.html` + `start_launcher.sh` + `wildlife-alert-launcher.desktop` (local one-page browser launcher to start/stop live modes and locked experiment presets without typing CLI flags; installed in `~/.local/share/applications/`)
+  - `test_wildlife_alert.py` (46 unit/integration tests passing)
   - `requirements.txt`, updated `README.md`, and these docs
-- Live phone camera verified with Android phone A over ADB at 640×480 @ 15 fps.
-- Still-image detection, human suppression, animal-profile alert, CSV/snapshot outputs, beep, and UI verified.
+- Live phone camera verified with Android phone A over ADB at 640×480 @ 15 fps; wireless TCP ADB verified; field controls implemented (GUI verified under Xvfb at 1.0/1.5 scales: all three profile buttons, Snapshot, and keyboard `M`/`A`/`B`; phone keys verified with fake ADB; physical key/touch confirmation pending).
+- Phone dashboard implemented (`--dashboard`): live HTTP/JSON/MJPEG/snapshot endpoints, inline phone-sized page, profile switching and Snapshot controls through the main loop, ADB reverse helper for `http://127.0.0.1:8080` on the phone, LAN URL detection, JSON-only POSTs and snapshot path checks. Verified by 46/46 tests, a threaded real-`main` HTTP smoke run (including combined alert and manual snapshot) and headless Chromium at a 390×844 viewport; physical phone-browser confirmation over the venue hotspot is still pending.
+- Browser launcher implemented (`launcher.py`, `launcher.html`, `start_launcher.sh`, `wildlife-alert-launcher.desktop` installed in `~/.local/share/applications/`): local-only page at `http://127.0.0.1:8090/` starts/stops `wildlife_alert.py` live modes (Monkey, Animals, Combined, hotspot, webcam, still-image test) and locked experiment presets with optional trial condition, options for dashboard/video window/sound, dashboard URL links, and recent output. Verified by seven new launcher tests (46/46 total) and a headless Chromium render; starting the launcher again while it is already running reopens the existing page; all app subprocesses use the same models/logging/safety rules, and stop/quit send SIGINT for clean `session_end`.
+- Complete append-only logging implemented: background JSONL writer saves every frame's detections (with pixel boxes, confidences, ignored Human/person flags and target/ignored maps) to `logs/frames.jsonl` and session/profile-switch/manual-snapshot/alert/error events to `logs/events.jsonl`; `logs/alerts.csv` remains backwards-compatible and append-only. Existing logs and snapshots are never truncated or overwritten (run-token event IDs, `O_EXCL` snapshot names with `_2`/`_3` fallback); verified by tests, a 150-frame dashboard smoke run (150 frame records, 8 events, repo logs/snapshots hashes unchanged), and 46/46 passing tests.
+- Experiment profiles implemented (`EXPERIMENT_PROFILES`, `--experiment`, `--trial-condition`, `--list-experiments`): six locked presets for the planned tabletop trials/comparisons (`exp_monkey_416`, `exp_monkey_640`, `exp_monkey_320`, `exp_animals_640`, `exp_combined_416_640`, `exp_combined_640_640`). Live `monkey`/`animals`/`combined` profiles and field/dashboard controls are unchanged; experiment runs record `experiment`, `trial_condition` and `experiment_info` in JSONL and use the preset key in CSV/snapshot names. Verified by six experiment-profile tests plus launcher/UI additions (46/46 total) and headless still-image smoke runs of all six presets; controlled physical trials remain to be run.
+- Still-image detection, human suppression, animal-profile and combined-profile alerts, CSV/snapshot outputs, beep, and UI verified.
 - Latency bug found and fixed; end-to-end ~0.5 s measured against live clock.
 - Audio alert is a generated two-tone WAV played via `paplay`/`pw-play`/`aplay` (no text-to-speech/voice).
 
 ### Remaining before YSS presentation
 
-1. Complete or explicitly scope the planned controlled trials from abstract §2.4 (20 positive + 15 negative trials; 416 vs 640 comparison; secondary animal pilot) and record real measurements (detection success, confidence, FPS, end-to-end latency using a visible stopwatch).
-2. Update report/PPT wording to match actual implementation (ADB camera instead of MJPEG app; 10 animal classes; live results now available).
+1. Complete or explicitly scope the planned controlled trials from abstract §2.4 (20 positive + 15 negative trials; 416 vs 640 comparison; secondary animal pilot) and record real measurements (detection success, confidence, FPS, end-to-end latency using a visible stopwatch). The six `--experiment` presets and `--trial-condition` labels are ready for these runs (`--list-experiments` prints them).
+2. Update report/PPT wording to match actual implementation (ADB camera instead of MJPEG app; 10 animal classes; third combined profile; live results now available).
 3. Print/pick real target pictures or a monkey plush for live demo; rehearse aiming phone at target in the demo venue lighting.
 4. Generate fresh final demo evidence in `logs/` and `snapshots/` using the fixed app.
 5. Prepare PPT PDF (24 Dec per tracked dates) and registration (22 Dec) as applicable.

@@ -12,6 +12,8 @@ All models are pre-exported; the project contribution is system integration, ale
 | `monkey_yolov8n.pt` | `Monkey`, `Human` | PyTorch source | Source weights for ONNX exports |
 | `yolov8n.onnx` | 80 COCO classes | 640×640 | Animal Watch (filtered to 10 animals; `person` ignored) |
 
+Experiment presets (`EXPERIMENT_PROFILES`) select from these same files without changing the live profiles: `exp_monkey_416` (Monkey 416 baseline), `exp_monkey_640` / `exp_monkey_320` (Monkey comparison variants), `exp_animals_640` (COCO Animal Watch), `exp_combined_416_640` (Monkey 416 + COCO 640), and `exp_combined_640_640` (Monkey 640 + COCO 640, slower). `--list-experiments` prints the authoritative mapping with models, target/ignored classes, thresholds and planned trial conditions.
+
 ### Provenance and hashes (from project README)
 
 - **`yolov8n.onnx`** — YOLOv8n trained on COCO, pre-exported ONNX from <https://huggingface.co/SpotLab/YOLOv8Detection>
@@ -98,6 +100,22 @@ Phone-side setup files pushed to `/data/local/tmp/ort/`: `phone_infer`, `libonnx
 | `test_monkey1.jpg` | Animal Watch (COCO 640) | conf 0.40 | no detections |
 | `human-only test photo` | Animal Watch (COCO 640) | conf 0.40 | `person 90%` and `person 38%`, both ignored; 0 alerts; empty CSV (header only) |
 | `human-only test photo` | Monkey Watch (custom 416) | conf 0.25 exploratory | false positive `Monkey 65%` — caveat: small model out-of-domain misclassification |
+| `test_monkey1.jpg` | Combined (Monkey 416 + COCO 640) | conf 0.40, 16 frames headless | `Monkey 94%`, alert on frame 3, profile column `combined`, snapshot `..._combined_Monkey.jpg`; ~9.4 FPS avg (~95–105 ms/frame) |
+| `test_monkey2.jpg` | Combined (Monkey 416 + COCO 640) | conf 0.40, 16 frames headless | `Monkey 62%` **and** `bear 59%` in same frame; banner lists both; snapshot `..._combined_Monkey+bear.jpg`; 2 CSV rows, one per species; ~9.5 FPS avg |
+| `human-only test photo` | Combined (Monkey 416 + COCO 640) | conf 0.40, 6 frames headless | `person` ignored by COCO, but custom monkey model still false-positives `Monkey 65%` (same caveat as Monkey Watch) |
+
+Experiment preset smoke runs (25 Dec 2026, headless `--source image --max-frames 4 --no-display --no-sound`, separate temp log/snapshot dirs, each with `--trial-condition smoke_<key>`):
+
+| Preset | Image | Result (conf 0.40, 3-of-5) | Logging check |
+|---|---|---|---|
+| `exp_monkey_416` | `test_monkey1.jpg` | `Monkey 93.8%`, alert on frame 3 | CSV profile `exp_monkey_416`; snapshot `..._exp_monkey_416_Monkey.jpg`; all 4 frames + all events carry `experiment` and `trial_condition` |
+| `exp_monkey_640` | `test_monkey1.jpg` | `Monkey 92.0%`, alert on frame 3 | same, `..._exp_monkey_640_Monkey.jpg` |
+| `exp_monkey_320` | `test_monkey1.jpg` | `Monkey 94.5%`, alert on frame 3 | same, `..._exp_monkey_320_Monkey.jpg` |
+| `exp_animals_640` | `test_monkey1.jpg` | no detections/alerts (expected: COCO sees nothing in this photo) | header-only CSV; 4 frame/3 event records still logged with preset/trial fields |
+| `exp_combined_416_640` | `test_monkey2.jpg` | `Monkey 61.8%` + `bear 59.0%` same frame (frame 3), both species rows/one snapshot | CSV profile `exp_combined_416_640`, snapshot `..._exp_combined_416_640_Monkey+bear.jpg` |
+| `exp_combined_640_640` | `test_monkey2.jpg` | `Monkey 69.2%` + `bear 59.0%` same frame (frame 3) | CSV profile `exp_combined_640_640`, snapshot `..._exp_combined_640_640_Monkey+bear.jpg` |
+
+`session_start.experiment_info` recorded the preset's model(s)/input sizes, target and ignored classes, base profile, preset default thresholds and trial condition; `session_start.config` recorded effective CLI values. No preset run touched repository `logs/` or `snapshots/` (all used `/tmp/opencode/exp_*`).
 
 Example still-image smoke test (verified after final changes):
 
@@ -126,6 +144,25 @@ Animal Watch | 10.0 FPS |  100 ms | targets: bear 59%
 [ALERT] 20:34:04 | Animal Watch | bear 59% | latency 85 ms | snapshot .../20261220_203404_001_animals_bear.jpg
 ```
 
+Combined profile test on `test_monkey2.jpg` (25 Dec 2026):
+
+```
+Loading Monkey + Animals: monkey_yolov8n_416.onnx at 416px ...
+Loading Monkey + Animals: yolov8n.onnx at 640px ...
+Profile: Monkey + Animals | conf=0.4 | confirm 3/5 | cooldown=10.0s | ...
+Monkey + Animals | 10.2 FPS |   98 ms | targets: Monkey 62%, bear 59%
+
+[ALERT] 01:23:26 | Monkey + Animals | Monkey 62%, bear 59% | latency 103 ms | snapshot .../20261225_012326_001_combined_Monkey+bear.jpg
+
+Summary: 16 frames in 1.7s (9.5 FPS avg) | 2 alert event(s) | log: .../logs/alerts.csv
+```
+
+GUI field-control check under Xvfb (25 Dec 2026, 1.0 and 1.5 display scales): on `test_monkey2.jpg`, simulated taps switched Monkey Watch → Animal Watch → Monkey + Animals → Snapshot (manual snapshot written) → Monkey Watch, and keyboard `B` switched to Combined. Each profile alerted correctly (`Monkey 62%`; `bear 59%`; Combined `Monkey 62%, bear 59%` with two CSV rows and `_combined_Monkey+bear.jpg`). The windowed run averaged ~12–16 FPS overall across profile switches; measured frame processing latency was ~25–35 ms (Monkey), ~69 ms (Animal), and ~95–160 ms (Combined).
+
+Phone dashboard check (25 Dec 2026): ran the real app headless on `test_monkey2.jpg` with `--profile combined --dashboard --dashboard-host 127.0.0.1 --dashboard-port 8765`. `/api/status` returned `status=running`, `profile=combined`, `fps≈9.3`, latency ~95–113 ms, `targets={'Monkey': 0.618, 'bear': 0.590}`, `banner` both species, `alerts_total=2` and a recent alert with `snapshot_url=/api/snapshot/..._combined_Monkey%2Bbear.jpg`; `/` (11.8 KB inline HTML), `/api/latest.jpg` (57 KB JPEG) and `/api/stream.mjpg` (`multipart/x-mixed-replace` first frame) all returned 200. `POST /api/snapshot` produced `manual_20261225_082805_885_combined.jpg`; `POST /api/profile` switched Combined → Monkey (targets became `Monkey` only) → Combined (both targets and a new 2-species alert, CSV rows `_combined_`), while `application/x-www-form-urlencoded` POSTs and unknown profiles were rejected with 400. The page was rendered in headless Chromium at a 390×844 phone viewport; the screenshot showed the LIVE pill, `Monkey + Animals • image • 2 alerts`, annotated preview with `ALERT: MONKEY 62%, BEAR 59%`, active amber **Monkey + Animals** button, **Take Snapshot**, and last alert snapshot link. The separate threaded integration test runs the same flow through the real `main()` loop with a fake camera source, switches to Combined and takes a manual snapshot via HTTP. No physical phone/adb-reverse tunnel was available for this check (`adb devices` empty), so test the printed LAN/ADB-reverse URL once on the venue phone.
+
+Complete append-only logging check (25 Dec 2026): headless dashboard run on `test_monkey2.jpg` with `--profile combined --dashboard` processed 150 frames while switching Combined → Animals → Combined and taking a manual snapshot via HTTP. It wrote 150 records to `logs/frames.jsonl` (every detection with pixel box and ignored flag, per-frame FPS/latency/targets/ignored/banner/alert/manual-snapshot links), 8 events to `logs/events.jsonl` (`session_start`, alerts, manual snapshot, two dashboard profile switches, `session_end`) and appended 5 species rows to `alerts.csv`; repository `logs/` and `snapshots/` hashes before/after were identical and average throughput stayed ~9.4 FPS. Unit tests additionally verify existing logs with CRLF/no trailing newline are preserved, snapshot collisions get `_2`/`_3` suffixes, and two consecutive real `main()` runs append without duplicating headers or overwriting snapshots.
+
 ## 5. Unit tests
 
 Command:
@@ -135,16 +172,56 @@ cd runtime
 .venv/bin/python -m unittest -v test_wildlife_alert.py
 ```
 
-Current result: **6 tests, 6 OK** (~0.08 s).
+Current result: **46 tests, 45 OK** (~9.0 s; 25 Dec 2026).
 
 | Test class / test | What it verifies |
 |---|---|
 | `ConfirmationTrackerTests.test_requires_three_of_last_five` | Hits on frames 1,2,4 (miss 3) triggers on frame 4; no retrigger while confirmed |
 | `test_human_or_empty_never_triggers` | Passing `{"Human": 0.99}` / empty/`Empty` for 10 frames produces no triggers and `confirmed == set()` |
 | `test_cooldown_blocks_quick_reentry_and_rearms_after_cooldown` | Alert triggers once; target leaves clears confirmed; re-entry within 10 s cooldown does not alert; re-entry after cooldown alerts again |
-| `EventLoggerTests.test_csv_and_snapshot` | Snapshot JPEG exists and readable; CSV has 1 row with correct species/profile/event_id/snapshot path |
+| `EventLoggerTests.test_csv_and_snapshot` | Snapshot JPEG exists and is readable; CSV has 1 row with correct species/profile/event_id/snapshot path |
+| `EventLoggerTests.test_existing_logs_are_preserved_and_appended` | Pre-existing CSV/JSONL bytes and rows stay intact across two logger sessions; missing final newline is added before appending; headers are never duplicated; new session/event IDs differ |
+| `EventLoggerTests.test_frame_and_event_logging_async_records_every_detection` | 50 frames queued to the background writer flush completely; each JSONL frame has session/profile/FPS/latency/maps/confirmed/banner/dropped counts and every detection including ignored `Human` with confidence and pixel box; session event JSON round-trips config |
+| `EventLoggerTests.test_snapshot_names_never_overwrite_existing_files` | Colliding alert event IDs and same-millisecond manual snapshot names get `_2`/`_3` suffix via `O_EXCL`; pre-existing bytes survive and new JPEGs remain readable |
+| `EventLoggerTests.test_main_saves_every_frame_and_appends_across_runs` | Two real headless `main()` runs write 5 frame records each with all detection/telemetry keys, session start/end, alerts linked to frames/snapshots, unique alert IDs; second run preserves first CSV bytes, never duplicates header, keeps first snapshots and adds 5 more frames |
 | `ModelAndProfileTests.test_profiles_keep_humans_out_of_alerts` | `Monkey` target/Human ignored in monkey profile; `person` ignored and not target in animal profile; selected animal classes present |
 | `ModelAndProfileTests.test_preliminary_monkey_image_detection` | `Detector` on `test_monkey1.jpg` at 416 finds `Monkey` with conf > 0.8 |
+| `ModelAndProfileTests.test_combined_profile_includes_monkey_and_animals_ignores_humans` | Combined target set is `Monkey` + all 10 animal classes; `Human`/`person` are ignored only; extra model spec is COCO 640 |
+| `ModelAndProfileTests.test_combined_detector_merges_monkey_and_animal_models` | Real `CombinedDetector` on `test_monkey2.jpg` returns both `Monkey` and `bear` targets from the two models; ignored sets excluded |
+| `ModelAndProfileTests.test_main_combined_profile_alerts` | Headless `main --profile combined` loads both models, alerts, writes `profile=combined` CSV row and `_combined_` snapshot |
+| `ExperimentProfileTests.test_live_profiles_unchanged_and_presets_configured` | `PROFILES` stays exactly `monkey`/`animals`/`combined`; all six experiment keys, base profiles, model/input mappings, target/ignored class sets, threshold defaults and existing model files are correct (no Human/person in any target set) |
+| `ExperimentProfileTests.test_experiment_metadata_and_listing` | `experiment_metadata` is JSON-safe with combined models/classes/preset/trial field; `format_experiment_list` includes every key/model/threshold; `dashboard_profile_info` accepts a single-preset runtime map |
+| `ExperimentProfileTests.test_experiment_list_and_cli_validation` | `--list-experiments` exits 0 and lists presets; `--profile` + `--experiment` and `--trial-condition` without `--experiment` exit 2 before creating logs |
+| `ExperimentProfileTests.test_main_experiment_logs_preset_trial_and_alerts` | Real headless `main --experiment exp_monkey_416 --trial-condition ...`: CSV `profile=exp_monkey_416`, preset-named snapshot, 5 frames + all events carry experiment/trial metadata, `session_start.experiment_info` matches preset, alert event links CSV event_id, session_end totals |
+| `ExperimentProfileTests.test_main_experiment_allows_explicit_threshold_and_model_overrides` | Real `main --experiment exp_monkey_640` with `--model` 320 model, `--imgsz 320`, `--conf 0.8 --hits 1 --window 1 --cooldown 0`: loads override model, alerts on frame 1 under preset key, `config` records effective overrides while `experiment_info` keeps preset defaults |
+| `ExperimentProfileTests.test_main_experiment_dashboard_is_locked_to_preset` | Threaded real `main --experiment exp_monkey_416 --dashboard`: status exposes only the active preset profile, POST live profile returns 400, selecting preset logs `profile_select` (`changed=false`), no `profile_switch` occurs, dashboard Snapshot still writes manual preset JPEG, CSV/frames/events all carry preset + trial fields |
+| `FieldControlTests.test_touch_layout_hit_test_and_cycle` | Buttons fit frame, are ≥40 px tall, non-overlapping; hit test maps centers; 2- and 3-profile cycling wraps (`monkey→animals→combined→monkey`); 3 buttons still >120 px wide |
+| `FieldControlTests.test_parse_volume_key_lines` | `KEY_VOLUMEUP`/`DOWN` fresh presses map to next/prev; releases/repeats/SYN ignored |
+| `FieldControlTests.test_phone_key_listener_reads_events_via_adb` | Real `PhoneKeyListener` subprocess reads fake ADB `getevent -l` output into queue and closes cleanly |
+| `FieldControlTests.test_main_switches_profile_from_phone_volume_action` | Headless `main()` consumes a simulated phone key action and switches profile |
+| `FieldControlTests.test_parse_default_gateway` | `ip -4 route show default` parsing prefers wireless/default route and rejects routes without `via` |
+| `FieldControlTests.test_connect_hotspot_with_fake_adb` | Fake ADB: not-connected → `connect <gateway>:5555` → state `device`; second call detects already connected |
+| `FieldControlTests.test_connect_hotspot_failure_has_actionable_error` | Failure message names the serial, `adb tcpip 5555`, and `--serial IP:5555` |
+| `FieldControlTests.test_main_hotspot_sets_serial_for_camera_and_phone_keys` | `main --hotspot` passes resolved serial to both `open_source` (`PhoneCamera`) and `PhoneKeyListener` |
+| `FieldControlTests.test_main_hotspot_failure_is_logged_and_closes_session` | Failed `connect_hotspot` returns 1 and logs `session_start` → `error` (stage `hotspot`) → `session_end` (exit_code 1, 0 frames) to `events.jsonl` |
+| `DashboardStateTests.test_state_tracks_frame_snapshot_and_multi_species_alert` | Profile metadata order/target counts; frame update + JPEG/condition wake; multi-species combined alert keeps absolute total (no double-count), snapshot URL encodes `+`, manual snapshot overrides last snapshot, recent deque bounded |
+| `DashboardStateTests.test_encode_dashboard_jpeg_downscales` | Dashboard preview encoder downscales 640×480 to 320×240 JPEG |
+| `DashboardServerTests.test_html_status_latest_frame_and_json_controls` | Live HTTP server (port 0): inline page has controls/no external assets; `/api/status` JSON; latest JPEG 503 → 200; JSON profile/snapshot queue valid actions; unknown profile, form/text POST, invalid JSON and unknown path rejected |
+| `DashboardServerTests.test_snapshot_serving_and_path_traversal_blocked` | Serves existing JPEG from snapshot dir; rejects `.txt`, missing files and `%2F`/`%5C`/`..` traversal |
+| `DashboardServerTests.test_mjpeg_stream_sends_current_frame` | `/api/stream.mjpg` returns multipart MJPEG boundary/headers and current JPEG bytes |
+| `DashboardServerTests.test_parse_global_ipv4_addresses_and_dashboard_urls` | Prioritizes wlan → eth → usb, skips loopback/link-local/docker/tailscale/duplicates; `dashboard_urls` fallback and explicit host |
+| `DashboardServerTests.test_setup_and_remove_adb_reverse_with_fake_adb` | Fake ADB records `-s <serial> reverse tcp:8080 tcp:8080` and `reverse --remove tcp:8080`; missing/failing adb returns False |
+| `DashboardIntegrationTests.test_main_dashboard_serves_status_and_reacts_to_controls` | Threaded real `main --dashboard` with fake camera source: page served; Monkey alert appears with snapshot; HTTP profile switch → Combined alert with Monkey+bear + snapshot; HTTP snapshot writes manual combined JPEG; clean shutdown/CSV; server cleanup; `events.jsonl` records dashboard-sourced profile switch + manual snapshot and `frames.jsonl` links alerts/manual snapshots |
+| `DashboardIntegrationTests.test_main_dashboard_phone_source_sets_and_removes_adb_reverse` | Phone source calls `setup_adb_reverse(None, port)`, prints localhost phone URL and removes reverse on exit |
+| `DashboardIntegrationTests.test_main_dashboard_bind_failure_returns_error` | Dashboard bind `OSError` returns 1 with `Could not start dashboard` before camera use |
+| `DashboardIntegrationTests.test_dashboard_port_validation` | `--dashboard-port 70000` rejected with `SystemExit` message |
+| `LauncherTests.test_launcher_choices_commands_and_page` | Live mode cards cover all three app profiles plus hotspot/webcam/image; experiment choices' id/label/description/condition match `EXPERIMENT_PROFILES`; command builder emits correct profile/experiment/threshold flags; invalid payloads rejected; dashboard-line URL labels parsed; page/options API has no external scripts/assets |
+| `LauncherTests.test_invalid_requests_rejected` | Unknown live/experiment ids, form/text POSTs and malformed JSON rejected (`400`); unknown GET path `404`; favicon `204`; nothing starts |
+| `LauncherTests.test_live_start_urls_busy_guard_and_sigint_stop` | Stub app started with exact expected args; status captures Laptop + Phone/LAN dashboard URLs and output; second start while running returns `409`; stop sends SIGINT, stub exits 0, last run metadata kept for display |
+| `LauncherTests.test_experiment_payload_uses_trial_condition_and_flags` | Experiment start passes `--experiment`, trimmed `--trial-condition`, `--no-display`, `--no-sound`; no dashboard flags when disabled |
+| `LauncherTests.test_quit_endpoint_stops_running_app_and_server` | `POST /api/quit` stops running stub app cleanly (exit 0) and shuts down launcher server thread |
+| `LauncherTests.test_second_launch_reuses_existing_launcher` | Calling `launcher.main` on a port already served by a launcher returns 0, prints the existing URL and reuses it instead of erroring |
+| `LauncherTests.test_real_app_launch_with_temp_logs` | Launcher starts real `wildlife_alert.py --source image ... --max-frames 8` with `--dashboard --dashboard-port 0`; captures a real localhost dashboard URL, exits 0, writes `Summary: 8 frames`, `frames.jsonl`, `events.jsonl` and snapshot dir only under temp paths |
 
 Note: tests use temporary directories and do not touch repo `logs/` or `snapshots/`.
 
@@ -230,6 +307,17 @@ rm -rf /tmp/wildlife_human
   --log-dir /tmp/wildlife_human/logs --snapshot-dir /tmp/wildlife_human/snapshots
 cat /tmp/wildlife_human/logs/alerts.csv   # header only, 0 alerts
 
-# 4. Live phone camera (phone connected/awake, one camera process at a time)
+# 4. Experiment presets: list, then one locked trial preset smoke run
+.venv/bin/python wildlife_alert.py --list-experiments
+rm -rf /tmp/wildlife_exp
+.venv/bin/python wildlife_alert.py --source image --image test_monkey1.jpg \
+  --experiment exp_monkey_416 --trial-condition smoke_positive \
+  --max-frames 8 --no-display --no-sound \
+  --log-dir /tmp/wildlife_exp/logs --snapshot-dir /tmp/wildlife_exp/snapshots
+cat /tmp/wildlife_exp/logs/alerts.csv
+head -1 /tmp/wildlife_exp/logs/frames.jsonl   # includes experiment + trial_condition
+head -1 /tmp/wildlife_exp/logs/events.jsonl   # session_start has experiment_info
+
+# 5. Live phone camera (phone connected/awake, one camera process at a time)
 .venv/bin/python wildlife_alert.py
 ```

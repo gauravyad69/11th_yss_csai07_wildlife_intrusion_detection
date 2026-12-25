@@ -184,7 +184,7 @@ Throughout the fixed runs, latency stayed **constant** at ~0.45–0.6 s over the
 - **Process/thread CPU before (old run):** main 92%, 3 ORT workers 97.5% each, OpenCV workers ~4–7% → ~470% total; ffmpeg/scrcpy starved.
 - **After fix (UI live test):** main ~40.4%, ORT workers 0.8% each, OpenCV workers ~0.5–0.8% each; whole process ~92.4% (≈0.9 core); RSS ~181 MB; detected live `Monkey 76%` at latency 30 ms.
 - **Headless live loop diagnostic (10 s):** 116 frames, 66 drops; read mean 44.8 ms (median 0, p95 157 ms, max 234 ms), detect mean 40.2 ms (p95 70 ms, max 91 ms), annotate mean 2.4 ms; CPU ~82% (single core avg). With 2-frame queue, custom clock capture processed 137 frames / 9.03 s = 15.2 FPS with 0 steady drops.
-- **Unit tests remained 6/6 passing.**
+- **Unit tests remained passing at the time of the latency work (6/6 in that baseline; the suite is now 46/46 with field controls, hotspot ADB, combined-profile, phone-dashboard, experiment-preset, browser-launcher, and append-only background logging tests).**
 - **Audio beep and image smoke tests unaffected.**
 
 ## 6. Latency budget after fix
