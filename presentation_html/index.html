@@ -119,17 +119,13 @@
   .step h3{font-family:var(--font-title);font-size:20px;line-height:1.12;color:var(--navy);margin:0 0 7px;}
   .step p{margin:0;font-size:13.5px;line-height:1.46;color:var(--ink);}
   .step p strong{color:var(--navy);}
-   .research-cards{display:grid;grid-template-columns:1fr 1.08fr;gap:28px;align-items:center;flex:1;min-height:0;overflow:hidden;}
-   .research-data{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;}
-   .research-metric{min-height:106px;padding:15px 18px;background:var(--blue-card-2);border:1px solid var(--line);border-left:3px solid var(--amber);}
-   .research-metric strong{display:block;font-family:var(--font-title);font-size:28px;line-height:1.1;color:var(--navy);margin-bottom:6px;}
-   .research-metric span{font-size:13px;line-height:1.4;color:var(--ink);}
-   .research-plan{grid-column:1/-1;padding:12px 18px;background:rgba(255,255,255,.7);border:1px solid var(--line);font-size:13.5px;line-height:1.4;color:var(--ink);}
-   .research-plan strong{color:var(--navy);}
-   .mini-shot{width:100%;max-height:100%;margin:0;background:var(--white);border:1px solid var(--line-strong);padding:7px;overflow:hidden;}
-   .mini-shot img{display:block;width:100%;height:min(34vh,290px);object-fit:contain;border:1px solid var(--line);}
-   .mini-shot figcaption{padding:8px 5px 3px;font-size:12px;line-height:1.4;color:var(--muted);}
-   .mini-shot figcaption strong{color:var(--navy);}
+  .research-cards{display:grid;grid-template-columns:1fr 1.08fr;gap:40px;align-items:center;flex:1;min-height:0;}
+  .research-output{max-width:485px;}
+  .research-output h3{font-family:var(--font-title);font-size:28px;line-height:1.15;margin:0 0 12px;color:var(--navy);}
+  .research-output p{margin:0;font-size:17px;line-height:1.48;color:var(--ink);}
+  .research-output p+p{margin-top:14px;color:var(--muted);}
+  .mini-shot{width:100%;max-width:420px;justify-self:center;margin:0;background:var(--white);border:1px solid var(--line-strong);padding:7px;}
+  .mini-shot img{display:block;width:100%;border:1px solid var(--line);}
   .slide-research .s-body{justify-content:center;}
 
   /* ---------- slide 5 · expected / research outcome / result ---------- */
@@ -160,7 +156,20 @@
   .slide-result .s-body{justify-content:center;}
   .slide-result .source{margin-top:8px;}
 
-  /* ---------- slide 6 · conclusion ---------- */
+  /* ---------- slide 6 · input-size comparison ---------- */
+  .slide-comparison .s-body{justify-content:center;}
+  .comparison{width:100%;max-width:960px;margin:0 auto;}
+  .comparison-subtitle{margin:0 0 20px;font-size:18px;line-height:1.4;color:var(--muted);}
+  .comparison-table{width:100%;border-collapse:collapse;color:var(--ink);}
+  .comparison-table th,.comparison-table td{padding:16px 20px;border-bottom:1px solid var(--line);text-align:left;}
+  .comparison-table thead th{font-size:17px;color:var(--muted);border-bottom:2px solid var(--line-strong);}
+  .comparison-table thead th:not(:first-child),.comparison-table td{width:21%;text-align:center;}
+  .comparison-table tbody th{font-size:20px;font-weight:400;}
+  .comparison-table td{font-family:var(--font-title);font-size:32px;font-weight:700;color:var(--navy);white-space:nowrap;}
+  .comparison-takeaway{margin:24px 0 0;font-size:20px;line-height:1.4;color:var(--ink);}
+  .comparison-takeaway strong{color:var(--amber);}
+
+  /* ---------- slide 7 · conclusion ---------- */
   .concl-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:38px;align-items:center;flex:1;min-height:0;}
   .concl-lede{font-family:var(--font-title);font-size:28px;line-height:1.22;color:var(--navy);font-weight:700;margin:0 0 16px;}
   .concl-points{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-strong);}
@@ -172,7 +181,7 @@
   .concl-figure .shot figcaption strong{font-size:12.2px;margin-bottom:3px;}
   .slide-conclusion .s-body{justify-content:center;}
 
-  /* ---------- slide 7 · thank-you ---------- */
+  /* ---------- slide 8 · thank-you ---------- */
   .slide-thanks.active{display:flex;background:var(--blue);padding:26px 56px 46px;}
   .slide-thanks .s-top{margin-bottom:16px;}
   .slide-thanks .event{color:#b6c3d5;}
@@ -189,7 +198,7 @@
   .slide-thanks .s-foot{border-color:rgba(255,255,255,.22);color:#a8b5c7;}
   .slide-thanks .s-foot .page{color:#d7e0eb;}
 
-  /* ---------- slide 8 · references backup ---------- */
+  /* ---------- slide 9 · references backup ---------- */
   .ref-list{list-style:none;margin:0;padding:0;max-width:1120px;}
   .ref-list li{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.58;color:var(--ink);}
   .ref-list li:first-child{border-top:1px solid var(--line);}
@@ -199,6 +208,7 @@
   .ref-list code{font-family:var(--font-mono);font-size:13px;color:var(--navy);}
   .slide-refs .s-body{justify-content:center;}
   .slide-refs .source{margin-top:14px;}
+  .slide-refs .source a{color:inherit;}
 
   /* ---------- presentation UI ---------- */
   .progress{position:fixed;left:0;top:0;height:3px;width:100%;background:rgba(255,255,255,.13);z-index:120;}
@@ -298,24 +308,24 @@
         </div>
         <div class="toc-item">
           <span class="toc-num">04</span>
-          <span class="toc-title">How we built and tested it</span>
+          <span class="toc-title">How the system works</span>
         </div>
         <div class="toc-item">
-          <span class="toc-num">05</span>
-          <span class="toc-title">Live results and bench tests</span>
-        </div>
-        <div class="toc-item">
-          <span class="toc-num">06</span>
-          <span class="toc-title">Conclusion</span>
+          <span class="toc-num">05–06</span>
+          <span class="toc-title">Live results, bench tests and input-size comparison</span>
         </div>
         <div class="toc-item">
           <span class="toc-num">07</span>
+          <span class="toc-title">Conclusion</span>
+        </div>
+        <div class="toc-item">
+          <span class="toc-num">08</span>
           <span class="toc-title">Thank-you</span>
         </div>
       </div>
-      <p class="toc-backup"><strong>08 · References</strong> — backup sources, not spoken</p>
+      <p class="toc-backup"><strong>09 · References</strong> — backup sources, not spoken</p>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">02 / 08</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">02 / 09</span></footer>
   </section>
 
   <!-- ===================== 3 · MOTIVATION + OBJECTIVES ===================== -->
@@ -366,7 +376,7 @@
          </figure>
       </div>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">03 / 08</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">03 / 09</span></footer>
   </section>
 
   <!-- ===================== 4 · RESEARCH DESIGN ===================== -->
@@ -412,25 +422,22 @@
         <article class="step">
           <span class="step-num">05</span>
           <h3>Check and alert</h3>
-          <p>Seen in <strong>3 of the last 5 frames</strong> → wait 10 s → banner, beep, CSV, JPEG.</p>
+          <p>Confirm in <strong>3 of the last 5 frames</strong>. Wait 10 s before repeating an alert for the same species.</p>
         </article>
       </div>
 
       <div class="research-cards">
-        <div class="research-data">
-          <div class="research-metric"><strong>15.2 FPS</strong><span>steady processing speed on the laptop</span></div>
-          <div class="research-metric"><strong>0.44–0.53 s</strong><span>camera-to-alert time at 416 px</span></div>
-          <div class="research-metric"><strong>~470% → ~92%</strong><span>CPU use before and after queue and runtime fixes</span></div>
-          <div class="research-metric"><strong>3 of 5</strong><span>frames needed before an alert is confirmed</span></div>
-          <div class="research-plan"><strong>Next test, not yet run:</strong> 20 positive and 15 negative trials; compare 416 px and 640 px.</div>
+        <div class="research-output">
+          <h3>What happens when an alert fires?</h3>
+          <p>The laptop shows a banner and beeps. It also saves an annotated photo and adds an entry to the event log.</p>
+          <p>In this Animal Watch example, the dog triggered an alert. The two people were ignored.</p>
         </div>
         <figure class="mini-shot">
           <img src="assets/dog_ignored.jpg" alt="Low-light prototype screenshot: dog detected at 78% while two people are marked person ignored">
-          <figcaption><strong>Animal Watch example:</strong> dog at 78%; two people ignored.</figcaption>
         </figure>
       </div>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">04 / 08</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">04 / 09</span></footer>
   </section>
 
   <!-- ===================== 5 · EXPECTED / RESEARCH OUTCOME / RESULT ===================== -->
@@ -496,11 +503,11 @@
         </div>
       </div>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">05 / 08</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">05 / 09</span></footer>
   </section>
 
-  <!-- ===================== 6 · CONCLUSION ===================== -->
-  <section class="slide slide-conclusion">
+  <!-- ===================== 6 · INPUT-SIZE COMPARISON ===================== -->
+  <section class="slide slide-comparison">
     <header class="s-top">
       <div class="s-top-left">
         <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
@@ -510,6 +517,37 @@
     </header>
     <div class="s-title-row">
       <span class="sec-mark">06</span>
+      <h2 class="s-title">Monkey Watch: 416 px vs 640 px</h2>
+      <span class="title-aside">Input-size comparison</span>
+    </div>
+    <div class="s-body">
+      <div class="comparison">
+        <p class="comparison-subtitle">Both presets ran on the same 20 daylight clips from Swayambhu, Kathmandu.</p>
+        <table class="comparison-table" aria-label="Monkey Watch comparison on 20 Swayambhu clips">
+          <thead><tr><th scope="col">Measure</th><th scope="col">416 px</th><th scope="col">640 px</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Clips with a verified monkey alert</th><td>7 / 9</td><td>8 / 9</td></tr>
+            <tr><th scope="row">Monkey-free clips with a false alert</th><td>3 / 11</td><td>4 / 11</td></tr>
+            <tr><th scope="row">CPU processing speed</th><td>28.1 FPS</td><td>12.8 FPS</td></tr>
+          </tbody>
+        </table>
+        <p class="comparison-takeaway"><strong>416 px ran 2.2× as fast.</strong> The 640 px preset caught one more clip with a monkey.</p>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">06 / 09</span></footer>
+  </section>
+
+  <!-- ===================== 7 · CONCLUSION ===================== -->
+  <section class="slide slide-conclusion">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_ss.jpeg" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">07</span>
       <h2 class="s-title">Conclusion</h2>
       <span class="title-aside">What worked, what failed, what comes next</span>
     </div>
@@ -520,8 +558,8 @@
           <ul class="concl-points">
             <li><b>01</b><span><strong>Bench tests:</strong> 15.2 FPS. Alerts took 0.44–0.53 seconds. CPU use fell from about 470% to 92%.</span></li>
             <li><b>02</b><span><strong>Live tests:</strong> real monkeys triggered alerts at 41–81%. The system also mistook a dog and a person for monkeys, and missed one monkey.</span></li>
-            <li><b>03</b><span><strong>What this means:</strong> the system can alert, but these short tests do not show how often it makes mistakes.</span></li>
-            <li><b>04</b><span><strong>Next:</strong> run 20 positive and 15 negative trials, compare 416 vs 640 px, and test at night. The system gives alerts; it does not scare animals away.</span></li>
+            <li><b>03</b><span><strong>Input size:</strong> 416 px was faster. 640 px caught one more monkey-present clip and gave one more false alert on monkey-free clips.</span></li>
+            <li><b>04</b><span><strong>Next:</strong> run controlled tabletop trials and test at night. The system gives alerts; it does not scare animals away.</span></li>
           </ul>
         </div>
         <figure class="shot concl-figure">
@@ -533,10 +571,10 @@
         </figure>
       </div>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">06 / 08</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">07 / 09</span></footer>
   </section>
 
-  <!-- ===================== 7 · THANK-YOU ===================== -->
+  <!-- ===================== 8 · THANK-YOU ===================== -->
   <section class="slide slide-thanks">
     <div class="s-top">
       <div class="s-top-left">
@@ -569,11 +607,11 @@
 
     <footer class="s-foot">
       <span>Wildlife Intrusion Detection and Alert System · YSS-2026</span>
-      <span class="page">07 / 08</span>
+      <span class="page">08 / 09</span>
     </footer>
   </section>
 
-  <!-- ===================== 8 · REFERENCES (BACKUP) ===================== -->
+  <!-- ===================== 9 · REFERENCES (BACKUP) ===================== -->
   <section class="slide slide-refs">
     <header class="s-top">
       <div class="s-top-left">
@@ -606,9 +644,9 @@
           <p>Lin, T.-Y., Maire, M., Belongie, S., Hays, J., Perona, P., Ramanan, D., Dollár, P., &amp; Zitnick, C. L. (2014). Microsoft COCO: Common objects in context. In <em>Computer Vision – ECCV 2014</em> (pp. 740–755). Springer. <code>https://doi.org/10.1007/978-3-319-10602-1_48</code></p>
         </li>
       </ol>
-      <p class="source">Backup slide — outside the six required YSS template sections. Current results are preliminary and convenience-sampled; no controlled detection-rate estimate yet.</p>
+      <p class="source">Footage credit: DuckTravel · <a href="https://www.youtube.com/watch?v=Y6j9Z-e7Ox8"><em>Swayambhu: The Monkey Temple Watching Over Kathmandu Valley</em></a>.</p>
     </div>
-    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">08 / 08 · Backup</span></footer>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">09 / 09 · Backup</span></footer>
   </section>
 
 </main>
@@ -618,7 +656,7 @@
 <div class="ui" id="ui">
   <div class="ui-group">
     <button id="prevBtn" type="button" title="Previous slide (←)">← Prev</button>
-    <span class="counter"><span id="cur">1</span> / <span id="total">8</span></span>
+    <span class="counter"><span id="cur">1</span> / <span id="total">9</span></span>
     <button id="nextBtn" type="button" title="Next slide (→)">Next →</button>
   </div>
   <div class="ui-group">
@@ -641,13 +679,14 @@
 
   const NOTES = [
     "Good morning. We are Gaurav and Shishir, mentored by Numkant Parajuli at St. Lawrence. Can an unused smartphone and laptop give a low-cost, offline wildlife warning? We will share our project, tests, results, and next steps.",
-    "We will explain the problem, our goals, how the system works, and what tabletop and low-light field tests found. Then we will share conclusions and next tests, and take questions.",
-    "Wildlife conflict can hurt rural families. In Kaski and Tanahun, rhesus monkeys caused 74 percent of crop damage. Affected households lost about 17 percent of income. In Kavrepalanchok, macaque damage averaged US$14.9 — about NPR 1,750 — or 4.2 percent of crop income. Guarding and scarecrows respond after a threat appears. Camera traps and cloud systems need extra equipment, internet, and ongoing costs. Our goals: build an offline system with a spare phone and laptop; detect monkeys first and ten other animals in a second mode, while ignoring people; confirm alerts with a banner, beep, CSV row, and snapshot; and test alert time, CPU use, and detection.",
-    "A regular Android phone records at 640 by 480 and 15 frames per second over USB ADB and scrcpy. No phone app is needed. ffmpeg sends frames to a two-frame queue that drops old frames. Two ready-made YOLOv8n modes run on the laptop CPU. Monkey Watch uses 416-pixel images and alerts only on Monkey, ignoring Human. Animal Watch uses 640-pixel images and the COCO model, set for ten animals and to ignore person. We did not train these models; we connected the parts, set up modes and alert rules, improved alert time, and tested the system. A target needs a confidence score of at least 0.40 and must appear in three of the last five frames, about 0.13 to 0.2 seconds. A ten-second wait per species stops repeat alerts. A confirmed alert shows a banner, beeps, adds a CSV row, and saves a marked-up JPEG. We tested on a tabletop and in low light. The planned test has 20 positive and 15 negative trials, plus a 416- versus 640-pixel comparison.",
+    "We will explain why we built the system and how it works, then show live results and compare the two Monkey Watch input sizes.",
+    "Wildlife conflict can hurt rural families. In the Kaski and Tanahun study, rhesus monkeys caused 74 percent of crop damage, and affected households lost about 17 percent of income. In Kavrepalanchok, macaque damage averaged about 1,750 rupees per household. We wanted to give people an earlier warning with a spare phone and laptop. We started with monkeys, added rules to confirm and save alerts, then measured processing speed and compared the two input sizes.",
+    "An Android phone sends video at 640 by 480 and 15 frames per second over USB. A two-frame queue drops old frames so the system stays current. Ready-made YOLOv8n models run on the laptop CPU. Monkey Watch targets monkeys; Animal Watch looks for ten selected animals. Both ignore detections labelled as people. We confirm a target in three of the last five frames and wait at least ten seconds before another alert for the same species. An alert shows a banner, plays a beep, and saves a picture and a log entry.",
      "Here are the live results. A phone test alerted on a monkey at 76 percent, with 30 milliseconds of processing time. At dusk, the system alerted on real monkeys at 81, 64, and 41 percent. It also labeled a person as Monkey at 76 percent and missed a real monkey in the same frame. A dog was labeled Monkey at 79 percent. Some cows were labeled Elephant, and motion blur caused false alerts. This was one short session, so it does not show how often the system is right. In the tabletop test, printed photos triggered alerts: monkey 80 percent, elephant 91, cow 92, and horse 91. This shows the system worked from camera to alert, not accuracy on live animals. On the laptop, limiting the frame queue and fixing the ONNX settings raised speed to 15.2 frames per second. Alert time was 0.44 to 0.53 seconds, and CPU use fell from about 470 percent to 92 percent. The current software tests passed 46 out of 46 checks.",
-     "Bench tests show that the system can send quick alerts. At dusk, it found some monkeys, but it also missed one and mistook a person and a dog for monkeys. Our short test cannot tell us how often that happens. Next, we will run 20 positive and 15 negative trials, compare 416- and 640-pixel images, and test at night. The system sends alerts; it does not scare animals away.",
+    "We ran both Monkey Watch presets on the same twenty clips from Swayambhu. The 640-pixel preset correctly alerted on eight of the nine clips with monkeys, compared with seven at 416 pixels. It also gave one more false alert on clips without monkeys. The 416-pixel preset processed about twenty-eight frames per second on the CPU, compared with about thirteen at 640 pixels.",
+    "The system can alert in under a second on the bench. Outdoors it found real monkeys, but also missed some and mislabeled other subjects. The 416-pixel preset was faster and the 640-pixel preset caught one more clip. Next, we will run controlled tabletop trials and test at night. The system sends alerts; it does not scare animals away.",
     "Thank you. We welcome your questions and can show a live demo.",
-    "Backup references for the four sources cited in the talk. This slide is not part of the required YSS template sections."
+    "Backup references and the Swayambhu footage credit."
   ];
 
   const slides = Array.from(document.querySelectorAll('.slide'));
