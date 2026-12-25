@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10365f">
+<title>Wildlife Intrusion Detection and Alert System — YSS-2026</title>
+<style>
+  :root{
+    --navy:#0e2340;--paper:#f3eee3;--paper-2:#e9e1d1;--white:#fffdf7;
+    --ink:#14253d;--muted:#536277;--line:#c9bda9;--line-strong:#9d8f79;
+    --amber:#b87310;--amber-soft:#e1a84a;--green:#23684a;--red:#a33024;
+    --blue:#10365f;--blue-deep:#081c33;--blue-card:#184a7d;--blue-card-2:#1c528b;
+    --blue-line:rgba(226,240,255,.22);--blue-line-strong:rgba(226,240,255,.46);
+    --on-blue:#f8f2e8;--on-blue-ink:#e1edf9;--on-blue-muted:#aec6de;
+    --font-title:Georgia,"Liberation Serif","Times New Roman",serif;
+    --font-body:Arial,"Liberation Sans",Helvetica,sans-serif;
+    --font-mono:"Liberation Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--blue-deep);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased;}
+  button{font:inherit;}
+  .viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--blue-deep);}
+  .stage{position:relative;flex:none;width:1280px;height:720px;transform-origin:center center;}
+
+  /* ---------- slide shell ---------- */
+  .slide{position:absolute;inset:0;width:1280px;height:720px;overflow:hidden;display:none;flex-direction:column;padding:24px 56px 44px;background:var(--blue);}
+  .slide.active{display:flex;}
+  .s-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;height:38px;margin-bottom:8px;}
+  .s-top-left{display:flex;align-items:center;gap:10px;min-width:0;}
+  .logo-box{background:var(--white);border:1px solid var(--line-strong);padding:2px 5px;display:flex;align-items:center;flex:none;}
+  .logo-box img{height:56px;width:auto;display:block;}
+  .event{font-family:var(--font-mono);font-size:10.2px;font-weight:700;letter-spacing:1.15px;text-transform:uppercase;color:var(--muted);}
+  .school-box{background:var(--white);border:1px solid var(--line-strong);padding:3px 6px;display:flex;align-items:center;flex:none;}
+  .school-box img{height:64px;width:auto;display:block;}
+  .s-title-row{display:flex;align-items:baseline;gap:14px;flex:none;padding-bottom:9px;border-bottom:1px solid var(--line-strong);margin-bottom:13px;}
+  .sec-mark{font-family:var(--font-mono);font-size:11.5px;font-weight:700;letter-spacing:1.3px;color:var(--amber);white-space:nowrap;}
+  .s-title{font-family:var(--font-title);font-weight:700;font-size:37px;line-height:1.05;letter-spacing:-.2px;margin:0;color:var(--navy);}
+  .title-aside{margin-left:auto;font-size:11.5px;color:var(--muted);font-style:italic;white-space:nowrap;padding-bottom:4px;}
+  .s-body{flex:1;min-height:0;display:flex;flex-direction:column;}
+  .s-foot{position:absolute;left:56px;right:56px;bottom:14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:6px;border-top:1px solid var(--line);font-family:var(--font-mono);font-size:9.5px;letter-spacing:.15px;color:#9fb8d1;}
+  .slide:not(.slide-title) .s-foot{font-size:11px;}
+  .s-foot .page{font-weight:700;color:var(--on-blue-muted);white-space:nowrap;}
+  .source{margin:8px 0 0;font-size:11.5px;line-height:1.42;color:#a9c0d8;flex:none;}
+  .source em{font-style:italic;}
+
+  /* ---------- blue theme: light text on blue; photo frames stay paper ---------- */
+  .slide:not(.slide-title):not(.slide-thanks){
+    --navy:var(--on-blue);--ink:var(--on-blue-ink);--muted:var(--on-blue-muted);
+    --line:var(--blue-line);--line-strong:var(--blue-line-strong);
+    --white:var(--blue-card);--paper-2:var(--blue-card-2);
+    --amber:#f2bd62;--amber-soft:#f5cc7f;--green:#7bd6a8;--red:#ff9e92;
+  }
+  .logo-box,.school-box,.shot,.mini-shot,.thumb,.cover-figure{
+    --navy:#0e2340;--paper:#f3eee3;--paper-2:#e9e1d1;--white:#fffdf7;
+    --ink:#14253d;--muted:#536277;--line:#c9bda9;--line-strong:#9d8f79;
+    --amber:#b87310;--amber-soft:#e1a84a;--green:#23684a;--red:#a33024;
+  }
+
+  /* ---------- shared screenshot frames ---------- */
+  .shot{margin:0;background:var(--white);border:1px solid var(--line-strong);padding:6px 6px 0;display:flex;flex-direction:column;min-width:0;}
+  .shot img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#0b1420;border:1px solid var(--line);}
+  .shot figcaption{padding:7px 1px 8px;font-size:11.2px;line-height:1.34;color:var(--muted);}
+  .shot figcaption strong{display:block;font-size:12.2px;line-height:1.25;color:var(--navy);margin-bottom:2px;}
+  .shot figcaption code{font-family:var(--font-mono);font-size:10px;color:var(--ink);}
+
+  /* ---------- slide 1 · title ---------- */
+  .slide-title.active{display:flex;background:var(--blue);padding:26px 56px 46px;}
+  .slide-title .s-top{margin-bottom:16px;}
+  .slide-title .event{color:#b6c3d5;}
+  .slide-title .logo-box,.slide-title .school-box{border-color:rgba(255,255,255,.4);}
+  .title-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.06fr .94fr;gap:40px;align-items:center;}
+  .title-kicker{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber-soft);margin:0 0 10px;}
+  .slide-title h1{font-family:var(--font-title);font-size:50px;line-height:1.04;letter-spacing:-.4px;color:var(--white);margin:0 0 13px;font-weight:700;}
+  .title-sub{font-size:15.2px;line-height:1.5;color:#c9d5e4;margin:0 0 18px;max-width:570px;}
+  .title-people{border-top:1px solid rgba(255,255,255,.26);max-width:580px;}
+  .t-row{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.16);}
+  .t-label{font-family:var(--font-mono);font-size:9.2px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#a9b7ca;}
+  .t-row strong{font-size:14.2px;line-height:1.3;color:var(--white);font-weight:700;}
+  .cover-figure{margin:0;background:var(--paper);padding:9px 9px 0;border:1px solid rgba(255,255,255,.4);}
+  .cover-figure img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:1px solid var(--line-strong);}
+  .cover-figure figcaption{padding:9px 1px 10px;font-size:11.5px;line-height:1.4;color:var(--navy);}
+  .cover-figure figcaption strong{display:block;font-family:var(--font-mono);font-size:9.3px;letter-spacing:.8px;text-transform:uppercase;color:var(--amber);margin-bottom:3px;}
+  .slide-title .s-foot{border-color:rgba(255,255,255,.22);color:#a8b5c7;}
+  .slide-title .s-foot .page{color:#d7e0eb;}
+
+  /* ---------- slide 2 · table of contents ---------- */
+  .slide-toc .s-body{justify-content:center;align-items:center;}
+  .toc-panel{width:100%;max-width:900px;background:var(--blue-card);border:1px solid var(--line-strong);border-left:5px solid var(--amber);padding:8px 34px;}
+  .toc-item{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;padding:17px 0;border-bottom:1px solid var(--line);}
+  .toc-item:last-child{border-bottom:none;}
+  .toc-num{font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--amber);letter-spacing:.8px;}
+  .toc-title{display:block;font-family:var(--font-title);font-size:27px;line-height:1.15;color:var(--navy);font-weight:700;}
+  .toc-backup{margin:16px 0 0;font-size:14px;line-height:1.4;color:var(--muted);}
+  .toc-backup strong{color:var(--navy);}
+
+  /* ---------- slide 3 · motivation + objectives ---------- */
+  .motivation-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:44px;flex:1;min-height:0;align-items:center;}
+  .mot-lead{font-family:var(--font-title);font-size:27px;line-height:1.18;color:var(--navy);margin:0 0 12px;font-weight:700;}
+  .mot-copy{margin:0 0 20px;font-size:15px;line-height:1.55;color:var(--ink);}
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--line-strong);border-bottom:1px solid var(--line);margin-bottom:18px;}
+  .stat{padding:14px 12px;border-left:1px solid var(--line);}
+  .stat:first-child{border-left:none;padding-left:0;}
+  .stat-num{font-family:var(--font-title);font-size:38px;line-height:1;font-weight:700;color:var(--navy);white-space:nowrap;}
+  .stat-num small{display:block;font-family:var(--font-body);font-size:12px;font-weight:700;color:var(--amber);margin-top:5px;}
+  .stat span{display:block;font-size:12.3px;line-height:1.42;color:var(--muted);margin-top:5px;}
+  .stat span strong{color:var(--ink);}
+  .mot-opportunity{margin:0;font-size:14px;line-height:1.55;color:var(--muted);}
+  .mot-opportunity strong{color:var(--navy);}
+  .mot-evidence{width:260px;max-width:100%;margin:0 auto;padding:6px;}
+  .slide-motivation .s-body{justify-content:center;}
+  .objectives{background:var(--blue-card-2);border:1px solid var(--line);border-left:4px solid var(--amber);padding:24px 26px 22px;}
+  .objectives h3{font-family:var(--font-title);font-size:31px;line-height:1.1;color:var(--navy);margin:0 0 3px;}
+  .obj-kicker{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.05px;text-transform:uppercase;color:var(--amber);margin:0 0 10px;}
+  .obj-list{list-style:none;margin:0;padding:0;}
+  .obj-list li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.48;color:var(--ink);}
+  .obj-list b{font-family:var(--font-mono);font-size:11px;color:var(--amber);padding-top:3px;}
+  .obj-list strong{color:var(--navy);}
+
+  /* ---------- slide 4 · research design ---------- */
+  .pipeline{display:flex;align-items:stretch;gap:0;flex:none;margin-bottom:22px;}
+  .step{flex:1;min-width:0;background:var(--blue-card);border:1px solid var(--line);border-top:3px solid var(--amber);padding:16px 16px 15px;display:flex;flex-direction:column;}
+  .step-arrow{flex:none;width:24px;display:grid;place-items:center;font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--amber);}
+  .step-num{display:block;font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--amber);letter-spacing:.8px;margin-bottom:6px;}
+  .step h3{font-family:var(--font-title);font-size:20px;line-height:1.12;color:var(--navy);margin:0 0 7px;}
+  .step p{margin:0;font-size:13.5px;line-height:1.46;color:var(--ink);}
+  .step p strong{color:var(--navy);}
+   .research-cards{display:grid;grid-template-columns:1fr 1.08fr;gap:28px;align-items:center;flex:1;min-height:0;overflow:hidden;}
+   .research-data{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;}
+   .research-metric{min-height:106px;padding:15px 18px;background:var(--blue-card-2);border:1px solid var(--line);border-left:3px solid var(--amber);}
+   .research-metric strong{display:block;font-family:var(--font-title);font-size:28px;line-height:1.1;color:var(--navy);margin-bottom:6px;}
+   .research-metric span{font-size:13px;line-height:1.4;color:var(--ink);}
+   .research-plan{grid-column:1/-1;padding:12px 18px;background:rgba(255,255,255,.7);border:1px solid var(--line);font-size:13.5px;line-height:1.4;color:var(--ink);}
+   .research-plan strong{color:var(--navy);}
+   .mini-shot{width:100%;max-height:100%;margin:0;background:var(--white);border:1px solid var(--line-strong);padding:7px;overflow:hidden;}
+   .mini-shot img{display:block;width:100%;height:min(34vh,290px);object-fit:contain;border:1px solid var(--line);}
+   .mini-shot figcaption{padding:8px 5px 3px;font-size:12px;line-height:1.4;color:var(--muted);}
+   .mini-shot figcaption strong{color:var(--navy);}
+  .slide-research .s-body{justify-content:center;}
+
+  /* ---------- slide 5 · expected / research outcome / result ---------- */
+  .result-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center;flex:1;min-height:0;}
+  .rt-block{margin:0 0 15px;padding-top:11px;border-top:2px solid var(--line-strong);}
+  .rt-block:first-child{padding-top:0;border-top:none;}
+  .rt-block:last-child{margin-bottom:0;}
+  .rt-h{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--amber);margin:0 0 6px;}
+  .rt-block p{margin:0;font-size:13.8px;line-height:1.5;color:var(--ink);}
+  .rt-block p strong{color:var(--navy);}
+  .rt-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;}
+  .rt-metrics div{font-size:12.8px;line-height:1.35;color:var(--muted);}
+  .rt-metrics strong{display:block;font-family:var(--font-title);font-size:20px;line-height:1.1;color:var(--navy);margin-bottom:2px;}
+  .field-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex:none;margin-bottom:10px;padding-top:0;}
+  .field-head h3{font-family:var(--font-title);font-size:20px;line-height:1.15;color:var(--navy);margin:0;}
+  .field-head span{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);white-space:nowrap;}
+  .field-pair{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;flex:none;}
+  .field-pair .shot{padding:5px 5px 0;}
+  .field-pair .shot figcaption{border-top:2px solid var(--green);padding:7px 1px 8px;}
+  .field-pair .shot.bad figcaption{border-top-color:var(--red);}
+  .verdict{display:block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;margin-bottom:3px;}
+  .verdict.ok{color:var(--green);}
+  .verdict.bad{color:var(--red);}
+  .field-pair .shot figcaption strong{display:block;font-size:12.8px;line-height:1.25;color:var(--navy);margin:0 0 2px;}
+  .field-pair .shot figcaption small{display:block;font-size:10.8px;line-height:1.3;color:var(--muted);}
+  .field-notes{margin:12px 0 0;font-size:13px;line-height:1.48;color:var(--muted);}
+  .field-notes strong{color:var(--navy);}
+  .slide-result .s-body{justify-content:center;}
+  .slide-result .source{margin-top:8px;}
+
+  /* ---------- slide 6 · conclusion ---------- */
+  .concl-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:38px;align-items:center;flex:1;min-height:0;}
+  .concl-lede{font-family:var(--font-title);font-size:28px;line-height:1.22;color:var(--navy);font-weight:700;margin:0 0 16px;}
+  .concl-points{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-strong);}
+  .concl-points li{display:grid;grid-template-columns:32px 1fr;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14.2px;line-height:1.46;color:var(--ink);}
+  .concl-points b{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--amber);padding-top:3px;}
+  .concl-points strong{color:var(--navy);}
+  .concl-figure .shot{padding:7px 7px 0;}
+  .concl-figure .shot figcaption{padding:8px 1px 9px;font-size:11.5px;line-height:1.38;}
+  .concl-figure .shot figcaption strong{font-size:12.2px;margin-bottom:3px;}
+  .slide-conclusion .s-body{justify-content:center;}
+
+  /* ---------- slide 7 · thank-you ---------- */
+  .slide-thanks.active{display:flex;background:var(--blue);padding:26px 56px 46px;}
+  .slide-thanks .s-top{margin-bottom:16px;}
+  .slide-thanks .event{color:#b6c3d5;}
+  .slide-thanks .logo-box,.slide-thanks .school-box{border-color:rgba(255,255,255,.4);}
+  .thanks-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.06fr .94fr;gap:40px;align-items:center;}
+  .thanks-kicker{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber-soft);margin:0 0 8px;}
+  .thanks-title{font-family:var(--font-title);font-size:74px;line-height:1;letter-spacing:-1px;color:var(--white);margin:0 0 14px;font-weight:700;}
+  .thanks-sub{font-size:18.5px;line-height:1.45;color:#d2dbe7;margin:0 0 18px;max-width:520px;}
+  .thanks-people{border-top:1px solid rgba(255,255,255,.26);padding-top:12px;max-width:540px;font-size:13.4px;line-height:1.55;color:#c2ccda;}
+  .thanks-people strong{color:var(--white);}
+  .thanks-people a{color:var(--amber-soft);text-decoration:none;font-weight:700;}
+  .thanks-logos{display:flex;gap:8px;margin-top:13px;}
+  .thanks-logos .logo-box img{height:32px;}
+  .slide-thanks .s-foot{border-color:rgba(255,255,255,.22);color:#a8b5c7;}
+  .slide-thanks .s-foot .page{color:#d7e0eb;}
+
+  /* ---------- slide 8 · references backup ---------- */
+  .ref-list{list-style:none;margin:0;padding:0;max-width:1120px;}
+  .ref-list li{display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.58;color:var(--ink);}
+  .ref-list li:first-child{border-top:1px solid var(--line);}
+  .ref-list p{margin:0;}
+  .ref-num{font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--amber);padding-top:3px;}
+  .ref-list em{color:var(--muted);}
+  .ref-list code{font-family:var(--font-mono);font-size:13px;color:var(--navy);}
+  .slide-refs .s-body{justify-content:center;}
+  .slide-refs .source{margin-top:14px;}
+
+  /* ---------- presentation UI ---------- */
+  .progress{position:fixed;left:0;top:0;height:3px;width:100%;background:rgba(255,255,255,.13);z-index:120;}
+  .progress > div{height:100%;width:12.5%;background:var(--amber-soft);transition:width .2s ease;}
+  .ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:8px;padding:6px 8px;background:#0b1a2e;border:1px solid #c9bda9;opacity:0;pointer-events:none;transition:opacity .18s ease;}
+  body.ui-visible .ui{opacity:1;pointer-events:auto;}
+  .ui-group{display:flex;align-items:center;gap:2px;}
+  .ui button{border:1px solid transparent;background:transparent;color:var(--paper);padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1;white-space:nowrap;}
+  .ui button:hover{background:var(--paper);color:var(--navy);}
+  .ui .counter{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:#c8d2e0;padding:0 8px;min-width:52px;text-align:center;}
+  .ui #notesBtn{color:var(--amber-soft);}
+  .notes-panel{position:fixed;left:0;right:0;bottom:0;z-index:150;background:#0b1a2e;border-top:2px solid var(--amber-soft);padding:16px 30px 20px;transform:translateY(105%);transition:transform .22s ease;max-height:46vh;overflow:auto;}
+  .notes-panel.open{transform:translateY(0);}
+  .notes-head{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1160px;margin:0 auto 8px;}
+  .notes-head span{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber-soft);}
+  .notes-head button{border:1px solid #55657c;background:transparent;color:var(--paper);padding:5px 10px;font-size:10.5px;font-weight:700;cursor:pointer;}
+  #notesText{margin:0 auto;max-width:1160px;font-size:16px;line-height:1.56;color:#e8e2d5;}
+  body.clean .ui, body.clean .progress, body.clean .notes-panel{display:none !important;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+
+  /* ---------- future PDF export via browser print ---------- */
+  @media print{
+    @page{size:1280px 720px;margin:0;}
+    html,body{width:1280px;height:auto;overflow:visible;background:#0b1a2e;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .viewport{position:static;display:block;background:none;}
+    .stage{width:1280px;height:auto;transform:none !important;}
+    .slide{display:flex !important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always;break-after:page;}
+    .slide-title,.slide-thanks{display:flex !important;}
+    .slide:last-child{page-break-after:auto;break-after:auto;}
+    .ui,.progress,.notes-panel{display:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport" id="viewport">
+<main class="stage" id="stage" aria-live="polite">
+  <!-- ===================== 1 · TITLE ===================== -->
+  <section class="slide slide-title active">
+    <div class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026) · Computer Science and Artificial Intelligence</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </div>
+
+    <div class="title-grid">
+      <div class="title-left">
+        <p class="title-kicker">Project title</p>
+        <h1>Wildlife Intrusion Detection and Alert System</h1>
+        <p class="title-sub">A low-cost early-warning system for monkeys and selected animals in Nepal. It uses a phone as a camera and runs YOLOv8 on a laptop.</p>
+        <div class="title-people">
+          <div class="t-row"><span class="t-label">Researcher</span><strong>Gaurav Kumar Yadav · Shishir Poudel</strong></div>
+          <div class="t-row"><span class="t-label">Mentor</span><strong>Numkant Parajuli</strong></div>
+          <div class="t-row"><span class="t-label">School/College</span><strong>St. Lawrence SS/College, Chabahil, Kathmandu</strong></div>
+        </div>
+      </div>
+
+      <figure class="cover-figure">
+        <img src="assets/field_monkey_81.jpg" alt="Actual prototype screenshot from a low-light field test: a real monkey on a wall detected at 81% confidence">
+        <figcaption>
+          <strong>Field test · 24 Dec 2026 · 5–6 pm · low light</strong>
+          Alert on a real monkey at dusk: Monkey 81%.
+        </figcaption>
+      </figure>
+    </div>
+
+    <footer class="s-foot">
+      <span>Wildlife Intrusion Detection and Alert System · YSS-2026</span>
+      <span>← → navigate · F fullscreen · N notes</span>
+    </footer>
+  </section>
+
+  <!-- ===================== 2 · TABLE OF CONTENTS ===================== -->
+  <section class="slide slide-toc">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">02</span>
+      <h2 class="s-title">Table of contents</h2>
+      <span class="title-aside">What we will talk about</span>
+    </div>
+    <div class="s-body">
+      <div class="toc-panel">
+        <div class="toc-item">
+          <span class="toc-num">03</span>
+          <span class="toc-title">Why we chose this · Our goals</span>
+        </div>
+        <div class="toc-item">
+          <span class="toc-num">04</span>
+          <span class="toc-title">How we built and tested it</span>
+        </div>
+        <div class="toc-item">
+          <span class="toc-num">05</span>
+          <span class="toc-title">Live results and bench tests</span>
+        </div>
+        <div class="toc-item">
+          <span class="toc-num">06</span>
+          <span class="toc-title">Conclusion</span>
+        </div>
+        <div class="toc-item">
+          <span class="toc-num">07</span>
+          <span class="toc-title">Thank-you</span>
+        </div>
+      </div>
+      <p class="toc-backup"><strong>08 · References</strong> — backup sources, not spoken</p>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">02 / 08</span></footer>
+  </section>
+
+  <!-- ===================== 3 · MOTIVATION + OBJECTIVES ===================== -->
+  <section class="slide slide-motivation">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">03</span>
+      <h2 class="s-title">Motivation</h2>
+      <span class="title-aside">Why it matters — and what we set out to do</span>
+    </div>
+    <div class="s-body">
+      <div class="motivation-grid">
+        <div class="mot-left">
+          <p class="mot-lead">Wild animals damage crops. People still guard fields by hand.</p>
+          <p class="mot-copy">Chasing animals, using scarecrows, and guarding fields happen after a threat appears. Camera traps and cloud systems need extra equipment, internet, and ongoing costs. Many households already have a spare Android phone and a regular laptop.</p>
+          <div class="stats-row">
+            <div class="stat">
+              <div class="stat-num">74%</div>
+              <span><strong>of crop damage</strong> caused by rhesus monkeys<br>Kaski &amp; Tanahun · Baral et al. (2021)</span>
+            </div>
+            <div class="stat">
+              <div class="stat-num">17%</div>
+              <span><strong>of household income</strong> lost to raiding<br>Affected households, same study</span>
+            </div>
+            <div class="stat">
+              <div class="stat-num">US$14.9<small>≈ NPR 1,750</small></div>
+              <span><strong>average macaque loss</strong> per household<br>4.2% of maize &amp; rice income · Koirala et al. (2021)</span>
+            </div>
+          </div>
+          <figure class="shot mot-evidence">
+            <img src="assets/field_monkey_81.jpg" alt="Dusk field-test screenshot showing Monkey Watch detecting a real monkey on a wall at 81% confidence">
+          </figure>
+        </div>
+
+        <aside class="objectives">
+          <h3>Objectives</h3>
+          <p class="obj-kicker">Our goals</p>
+          <ol class="obj-list">
+            <li><b>01</b><div>Build an <strong>offline early-warning system</strong> with an unused Android phone and a regular laptop processor.</div></li>
+            <li><b>02</b><div>Detect <strong>monkeys first</strong>, with ten selected animals as a second option. Do not alert on people.</div></li>
+            <li><b>03</b><div>Confirm an alert in <strong>3 of the last 5 frames</strong>. Wait 10 s before another alert. Then show a banner, beep, add a CSV row, and save a marked-up JPEG.</div></li>
+            <li><b>04</b><div><strong>Test and measure:</strong> tabletop and low-light tests; alert time, CPU use, and 416 vs 640 px input size.</div></li>
+          </ol>
+        </aside>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">03 / 08</span></footer>
+  </section>
+
+  <!-- ===================== 4 · RESEARCH DESIGN ===================== -->
+  <section class="slide slide-research">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">04</span>
+      <h2 class="s-title">Research design</h2>
+      <span class="title-aside">How the system works · what we measured</span>
+    </div>
+    <div class="s-body">
+      <div class="pipeline">
+        <article class="step">
+          <span class="step-num">01</span>
+          <h3>Phone camera</h3>
+          <p>A regular Android phone sends video at <strong>640×480, 15 FPS</strong> through USB ADB + scrcpy. No phone app is needed.</p>
+        </article>
+        <div class="step-arrow" aria-hidden="true">→</div>
+        <article class="step">
+          <span class="step-num">02</span>
+          <h3>Short frame queue</h3>
+          <p>A <strong>2-frame buffer</strong> drops old frames so alerts stay current.</p>
+        </article>
+        <div class="step-arrow" aria-hidden="true">→</div>
+        <article class="step">
+          <span class="step-num">03</span>
+          <h3>Laptop CPU</h3>
+          <p>YOLOv8n ONNX runs on the laptop <strong>processor</strong>. No GPU, internet, or cloud is needed.</p>
+        </article>
+        <div class="step-arrow" aria-hidden="true">→</div>
+        <article class="step">
+          <span class="step-num">04</span>
+          <h3>Choose a mode</h3>
+          <p><strong>Monkey Watch:</strong> monkeys only. <strong>Animal Watch:</strong> 10 animals. Ignore people.</p>
+        </article>
+        <div class="step-arrow" aria-hidden="true">→</div>
+        <article class="step">
+          <span class="step-num">05</span>
+          <h3>Check and alert</h3>
+          <p>Seen in <strong>3 of the last 5 frames</strong> → wait 10 s → banner, beep, CSV, JPEG.</p>
+        </article>
+      </div>
+
+      <div class="research-cards">
+        <div class="research-data">
+          <div class="research-metric"><strong>15.2 FPS</strong><span>steady processing speed on the laptop</span></div>
+          <div class="research-metric"><strong>0.44–0.53 s</strong><span>camera-to-alert time at 416 px</span></div>
+          <div class="research-metric"><strong>~470% → ~92%</strong><span>CPU use before and after queue and runtime fixes</span></div>
+          <div class="research-metric"><strong>3 of 5</strong><span>frames needed before an alert is confirmed</span></div>
+          <div class="research-plan"><strong>Next test, not yet run:</strong> 20 positive and 15 negative trials; compare 416 px and 640 px.</div>
+        </div>
+        <figure class="mini-shot">
+          <img src="assets/dog_ignored.jpg" alt="Low-light prototype screenshot: dog detected at 78% while two people are marked person ignored">
+          <figcaption><strong>Animal Watch example:</strong> dog at 78%; two people ignored.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">04 / 08</span></footer>
+  </section>
+
+  <!-- ===================== 5 · EXPECTED / RESEARCH OUTCOME / RESULT ===================== -->
+  <section class="slide slide-result">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">05</span>
+      <h2 class="s-title">Live results and bench tests</h2>
+      <span class="title-aside">What the system did in our tests</span>
+    </div>
+    <div class="s-body">
+      <div class="result-grid">
+        <div class="result-left">
+          <div class="rt-block">
+            <h3 class="rt-h">Live phone and field results · 24 Dec</h3>
+            <p>A live phone test alerted on a monkey at <strong>76%</strong> in 30 ms. At dusk, the system alerted on real monkeys at <strong>81%, 64%, and 41%</strong>. It also mislabeled a person as Monkey <strong>76%</strong> and missed another monkey in the same frame.</p>
+          </div>
+          <div class="rt-block">
+            <h3 class="rt-h">Tabletop results · 22 Dec 2026</h3>
+            <p>We used printed photos in a cardboard farm model: <strong>Monkey 80% · Elephant 91% · Cow 92% · Horse 91%</strong>. The system worked from start to finish. These are not live-animal accuracy results.</p>
+          </div>
+          <div class="rt-block">
+            <h3 class="rt-h">Bench results on laptop</h3>
+            <div class="rt-metrics">
+              <div><strong>15.2 FPS</strong>steady processing speed</div>
+              <div><strong>0.44–0.53 s</strong>alert time at 416 px</div>
+              <div><strong>~0.9 core</strong>CPU use after fix (from ~470%)</div>
+              <div><strong>46 / 46</strong>automated tests passed; human-only input gave 0 alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-right">
+          <div class="field-head">
+            <h3>Low-light field examples · 24 Dec</h3>
+            <span>Correct alert · false alert · missed monkey</span>
+          </div>
+          <div class="field-pair">
+            <figure class="shot">
+              <img src="assets/field_monkey_pair.jpg" alt="Low-light field test screenshot: two real monkeys detected at 64% and 41%">
+              <figcaption>
+                <span class="verdict ok">Correct alert</span>
+                <strong>Two real monkeys — 64% &amp; 41%</strong>
+                <small>5:38 pm · both monkeys marked in one frame</small>
+              </figcaption>
+            </figure>
+            <figure class="shot bad">
+              <img src="assets/field_person_monkey_76.jpg" alt="Low-light field test screenshot: a person in orange robes misclassified as Monkey 76%, while a real monkey on the wall is unboxed">
+              <figcaption>
+                <span class="verdict bad">False alert</span>
+                <strong>Person in orange robes → Monkey 76%</strong>
+                <small>5:38 pm · real monkey on the wall not marked</small>
+              </figcaption>
+            </figure>
+          </div>
+          <p class="field-notes"><strong>We also saw:</strong> monkey on fence 51%; dog → Monkey 79%; cows → Elephant 55%; false alerts from motion blur.<br><strong>These do not measure accuracy:</strong> this was one convenience session. Percentages show the model's confidence.</p>
+        </div>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">05 / 08</span></footer>
+  </section>
+
+  <!-- ===================== 6 · CONCLUSION ===================== -->
+  <section class="slide slide-conclusion">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">06</span>
+      <h2 class="s-title">Conclusion</h2>
+      <span class="title-aside">What worked, what failed, what comes next</span>
+    </div>
+    <div class="s-body">
+      <div class="concl-grid">
+        <div>
+          <p class="concl-lede">The system works, but it still makes mistakes outdoors.</p>
+          <ul class="concl-points">
+            <li><b>01</b><span><strong>Bench tests:</strong> 15.2 FPS. Alerts took 0.44–0.53 seconds. CPU use fell from about 470% to 92%.</span></li>
+            <li><b>02</b><span><strong>Live tests:</strong> real monkeys triggered alerts at 41–81%. The system also mistook a dog and a person for monkeys, and missed one monkey.</span></li>
+            <li><b>03</b><span><strong>What this means:</strong> the system can alert, but these short tests do not show how often it makes mistakes.</span></li>
+            <li><b>04</b><span><strong>Next:</strong> run 20 positive and 15 negative trials, compare 416 vs 640 px, and test at night. The system gives alerts; it does not scare animals away.</span></li>
+          </ul>
+        </div>
+        <figure class="shot concl-figure">
+          <img src="assets/field_wall_monkeys_65.jpg" alt="Low-light field test screenshot: several real monkeys on a wall at dusk, one detected at 65%">
+          <figcaption>
+            <strong>Dusk field test · 24 Dec, 5:36 pm — one of three monkeys marked at 65%</strong>
+            The other two on the wall were not marked. Reliable detection in low light is the next challenge.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">06 / 08</span></footer>
+  </section>
+
+  <!-- ===================== 7 · THANK-YOU ===================== -->
+  <section class="slide slide-thanks">
+    <div class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026) · Computer Science and Artificial Intelligence</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </div>
+
+    <div class="thanks-grid">
+      <div>
+        <p class="thanks-kicker">Wildlife Intrusion Detection and Alert System</p>
+        <h2 class="thanks-title">Thank-you</h2>
+        <p class="thanks-sub">We welcome your questions and can show a live demo.</p>
+        <div class="thanks-people">
+          <strong>Gaurav Kumar Yadav · Shishir Poudel</strong><br>
+          Mentor: Numkant Parajuli<br>
+          St. Lawrence SS/College, Chabahil, Kathmandu<br>
+            <a href="mailto:numkantprj@gmail.com">numkantprj@gmail.com</a>
+        </div>
+      </div>
+      <figure class="cover-figure">
+        <img src="assets/field_monkey_pair.jpg" alt="Low-light field test screenshot: two real monkeys detected at 64% and 41%">
+        <figcaption>
+          <strong>Field test · 24 Dec 2026 · 5:38 pm</strong>
+          Two real monkeys on a wall and fence, detected at 64% and 41%.
+        </figcaption>
+      </figure>
+    </div>
+
+    <footer class="s-foot">
+      <span>Wildlife Intrusion Detection and Alert System · YSS-2026</span>
+      <span class="page">07 / 08</span>
+    </footer>
+  </section>
+
+  <!-- ===================== 8 · REFERENCES (BACKUP) ===================== -->
+  <section class="slide slide-refs">
+    <header class="s-top">
+      <div class="s-top-left">
+        <div class="logo-box"><img src="assets/logo_yss.jpg" alt="YSS logo"></div>
+        <span class="event">11th Young Scientists Summit (YSS-2026)</span>
+      </div>
+      <div class="school-box"><img src="assets/logo_school.png" alt="St. Lawrence SS/College logo"></div>
+    </header>
+    <div class="s-title-row">
+      <span class="sec-mark">Backup</span>
+      <h2 class="s-title">References</h2>
+      <span class="title-aside">Not spoken — source backup</span>
+    </div>
+    <div class="s-body">
+      <ol class="ref-list">
+        <li>
+          <span class="ref-num">01</span>
+          <p>Baral, K., Sharma, H. P., Kunwar, R., Morley, C., Aryal, A., Rimal, B., &amp; Ji, W. (2021). Human wildlife conflict and impacts on livelihood: A study in community forestry system in mid-hills of Nepal. <em>Sustainability, 13</em>(23), 13170. <code>https://doi.org/10.3390/su132313170</code></p>
+        </li>
+        <li>
+          <span class="ref-num">02</span>
+          <p>Koirala, S., Garber, P. A., Somasundaram, D., Katuwal, H. B., Ren, B., Huang, C., &amp; Li, M. (2021). Factors affecting the crop raiding behavior of wild rhesus macaques in Nepal: Implications for wildlife management. <em>Journal of Environmental Management, 297</em>, 113331. <code>https://doi.org/10.1016/j.jenvman.2021.113331</code></p>
+        </li>
+        <li>
+          <span class="ref-num">03</span>
+          <p>Jocher, G., Chaurasia, A., &amp; Qiu, J. (2023). <em>Ultralytics YOLOv8</em> (Version 8.0) [Computer software]. <code>https://github.com/ultralytics/ultralytics</code></p>
+        </li>
+        <li>
+          <span class="ref-num">04</span>
+          <p>Lin, T.-Y., Maire, M., Belongie, S., Hays, J., Perona, P., Ramanan, D., Dollár, P., &amp; Zitnick, C. L. (2014). Microsoft COCO: Common objects in context. In <em>Computer Vision – ECCV 2014</em> (pp. 740–755). Springer. <code>https://doi.org/10.1007/978-3-319-10602-1_48</code></p>
+        </li>
+      </ol>
+      <p class="source">Backup slide — outside the six required YSS template sections. Current results are preliminary and convenience-sampled; no controlled detection-rate estimate yet.</p>
+    </div>
+    <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">08 / 08 · Backup</span></footer>
+  </section>
+
+</main>
+</div>
+<div class="progress" aria-hidden="true"><div id="bar"></div></div>
+
+<div class="ui" id="ui">
+  <div class="ui-group">
+    <button id="prevBtn" type="button" title="Previous slide (←)">← Prev</button>
+    <span class="counter"><span id="cur">1</span> / <span id="total">8</span></span>
+    <button id="nextBtn" type="button" title="Next slide (→)">Next →</button>
+  </div>
+  <div class="ui-group">
+    <button id="notesBtn" type="button" title="Speaker notes (N)">Notes</button>
+    <button id="fullBtn" type="button" title="Fullscreen (F)">Fullscreen</button>
+  </div>
+</div>
+
+<aside class="notes-panel" id="notesPanel" aria-hidden="true">
+  <div class="notes-head">
+    <span id="notesTitle">Speaker notes · Slide 1</span>
+    <button id="notesClose" type="button">Close (N)</button>
+  </div>
+  <p id="notesText"></p>
+</aside>
+
+<script>
+(function(){
+  "use strict";
+
+  const NOTES = [
+    "Good morning. We are Gaurav and Shishir, mentored by Numkant Parajuli at St. Lawrence. Can an unused smartphone and laptop give a low-cost, offline wildlife warning? We will share our project, tests, results, and next steps.",
+    "We will explain the problem, our goals, how the system works, and what tabletop and low-light field tests found. Then we will share conclusions and next tests, and take questions.",
+    "Wildlife conflict can hurt rural families. In Kaski and Tanahun, rhesus monkeys caused 74 percent of crop damage. Affected households lost about 17 percent of income. In Kavrepalanchok, macaque damage averaged US$14.9 — about NPR 1,750 — or 4.2 percent of crop income. Guarding and scarecrows respond after a threat appears. Camera traps and cloud systems need extra equipment, internet, and ongoing costs. Our goals: build an offline system with a spare phone and laptop; detect monkeys first and ten other animals in a second mode, while ignoring people; confirm alerts with a banner, beep, CSV row, and snapshot; and test alert time, CPU use, and detection.",
+    "A regular Android phone records at 640 by 480 and 15 frames per second over USB ADB and scrcpy. No phone app is needed. ffmpeg sends frames to a two-frame queue that drops old frames. Two ready-made YOLOv8n modes run on the laptop CPU. Monkey Watch uses 416-pixel images and alerts only on Monkey, ignoring Human. Animal Watch uses 640-pixel images and the COCO model, set for ten animals and to ignore person. We did not train these models; we connected the parts, set up modes and alert rules, improved alert time, and tested the system. A target needs a confidence score of at least 0.40 and must appear in three of the last five frames, about 0.13 to 0.2 seconds. A ten-second wait per species stops repeat alerts. A confirmed alert shows a banner, beeps, adds a CSV row, and saves a marked-up JPEG. We tested on a tabletop and in low light. The planned test has 20 positive and 15 negative trials, plus a 416- versus 640-pixel comparison.",
+     "Here are the live results. A phone test alerted on a monkey at 76 percent, with 30 milliseconds of processing time. At dusk, the system alerted on real monkeys at 81, 64, and 41 percent. It also labeled a person as Monkey at 76 percent and missed a real monkey in the same frame. A dog was labeled Monkey at 79 percent. Some cows were labeled Elephant, and motion blur caused false alerts. This was one short session, so it does not show how often the system is right. In the tabletop test, printed photos triggered alerts: monkey 80 percent, elephant 91, cow 92, and horse 91. This shows the system worked from camera to alert, not accuracy on live animals. On the laptop, limiting the frame queue and fixing the ONNX settings raised speed to 15.2 frames per second. Alert time was 0.44 to 0.53 seconds, and CPU use fell from about 470 percent to 92 percent. The current software tests passed 46 out of 46 checks.",
+     "Bench tests show that the system can send quick alerts. At dusk, it found some monkeys, but it also missed one and mistook a person and a dog for monkeys. Our short test cannot tell us how often that happens. Next, we will run 20 positive and 15 negative trials, compare 416- and 640-pixel images, and test at night. The system sends alerts; it does not scare animals away.",
+    "Thank you. We welcome your questions and can show a live demo.",
+    "Backup references for the four sources cited in the talk. This slide is not part of the required YSS template sections."
+  ];
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  const stage = document.getElementById('stage');
+  const bar = document.getElementById('bar');
+  const curEl = document.getElementById('cur');
+  const totalEl = document.getElementById('total');
+  const notesPanel = document.getElementById('notesPanel');
+  const notesTitle = document.getElementById('notesTitle');
+  const notesText = document.getElementById('notesText');
+  const notesBtn = document.getElementById('notesBtn');
+  const fullBtn = document.getElementById('fullBtn');
+  let idx = 0;
+  let uiTimer = null;
+
+  const params = new URLSearchParams(location.search);
+  if(params.has('clean')) document.body.classList.add('clean');
+
+  totalEl.textContent = String(total);
+
+  function fitStage(){
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = 'scale(' + scale + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  function showUI(){
+    if(document.body.classList.contains('clean')) return;
+    document.body.classList.add('ui-visible');
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(function(){
+      if(!notesPanel.classList.contains('open')){
+        document.body.classList.remove('ui-visible');
+      }
+    }, 2400);
+  }
+
+  function show(n, updateHash){
+    idx = Math.max(0, Math.min(total - 1, n));
+    slides.forEach(function(s, i){ s.classList.toggle('active', i === idx); });
+    curEl.textContent = String(idx + 1);
+    bar.style.width = ((idx + 1) / total * 100).toFixed(2) + '%';
+    notesTitle.textContent = 'Speaker notes · Slide ' + (idx + 1) + ' of ' + total;
+    notesText.textContent = NOTES[idx] || '';
+    if(updateHash !== false){
+      try { history.replaceState(null, '', '#' + (idx + 1)); }
+      catch(err) { /* hash update is optional */ }
+    }
+    showUI();
+  }
+
+  function toggleNotes(force){
+    const open = typeof force === 'boolean' ? force : !notesPanel.classList.contains('open');
+    notesPanel.classList.toggle('open', open);
+    notesPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    document.body.classList.add('ui-visible');
+    if(!open) showUI();
+  }
+
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if(document.exitFullscreen){
+      document.exitFullscreen();
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', function(){ show(idx - 1); });
+  document.getElementById('nextBtn').addEventListener('click', function(){ show(idx + 1); });
+  notesBtn.addEventListener('click', function(){ toggleNotes(); });
+  document.getElementById('notesClose').addEventListener('click', function(){ toggleNotes(false); });
+  fullBtn.addEventListener('click', toggleFullscreen);
+
+  document.addEventListener('fullscreenchange', function(){
+    fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+    fitStage();
+  });
+
+  window.addEventListener('mousemove', showUI);
+  window.addEventListener('mousedown', showUI);
+  window.addEventListener('touchstart', showUI, {passive:true});
+
+  document.addEventListener('keydown', function(e){
+    if(e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if(k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)){
+      e.preventDefault(); show(idx + 1);
+    } else if(k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)){
+      e.preventDefault(); show(idx - 1);
+    } else if(k === 'Home'){
+      e.preventDefault(); show(0);
+    } else if(k === 'End'){
+      e.preventDefault(); show(total - 1);
+    } else if(k === 'f' || k === 'F'){
+      e.preventDefault(); toggleFullscreen();
+    } else if(k === 'n' || k === 'N'){
+      e.preventDefault(); toggleNotes();
+    } else if(k === 'Escape' && notesPanel.classList.contains('open')){
+      toggleNotes(false);
+    } else {
+      showUI();
+    }
+  });
+
+  let touchX = null;
+  window.addEventListener('touchstart', function(e){
+    if(e.changedTouches && e.changedTouches.length) touchX = e.changedTouches[0].clientX;
+  }, {passive:true});
+  window.addEventListener('touchend', function(e){
+    if(touchX === null || !e.changedTouches || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if(Math.abs(dx) > 52) show(idx + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+
+  const hashSlide = parseInt(location.hash.replace('#', ''), 10);
+  show(Number.isFinite(hashSlide) && hashSlide >= 1 ? hashSlide - 1 : 0, false);
+  showUI();
+})();
+</script>
+</body>
+</html>
