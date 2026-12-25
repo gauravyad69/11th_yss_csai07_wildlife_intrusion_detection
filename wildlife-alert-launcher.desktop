@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Wildlife Alert Launcher
+GenericName=Wildlife Intrusion Detection
+Comment=Start Wildlife Alert live demos and experiment trials from a local web page
+Exec=runtime/start_launcher.sh
+Path=runtime
+Icon=video-display
+Terminal=false
+Categories=AudioVideo;Video;Science;Education;
+StartupNotify=true

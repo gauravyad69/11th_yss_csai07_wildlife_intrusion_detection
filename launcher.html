@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2340">
+<title>Wildlife Alert Launcher</title>
+<style>
+  :root{
+    --navy:#0e2340;--paper:#f3eee3;--paper-2:#e9e1d1;--white:#fffdf7;
+    --ink:#14253d;--muted:#536277;--line:#c9bda9;--line-strong:#9d8f79;
+    --amber:#b87310;--amber-soft:#f0b95a;--green:#23684a;--red:#a33024;
+    --blue:#1d5f91;
+    --font-body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    --font-title:Georgia,"Liberation Serif","Times New Roman",serif;
+    --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);line-height:1.45;}
+  a{color:var(--blue);}
+  .hero{background:var(--navy);color:var(--white);border-bottom:4px solid var(--amber);}
+  .hero-inner{max-width:1080px;margin:0 auto;padding:22px 20px 20px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;}
+  .eyebrow{margin:0 0 5px;font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--amber-soft);}
+  h1{font-family:var(--font-title);font-size:34px;line-height:1.05;letter-spacing:-.2px;margin:0 0 6px;font-weight:700;}
+  .lede{margin:0;color:#c7d3e3;font-size:14px;max-width:680px;}
+  .pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;font-weight:750;letter-spacing:.03em;text-transform:uppercase;padding:7px 12px;border:1px solid var(--line);background:var(--paper-2);color:var(--muted);}
+  .pill.ready{background:var(--paper-2);color:var(--muted);}
+  .pill.running{background:#d8f0e3;border-color:#7bb79c;color:#184f38;}
+  .pill.stopped{background:#f6e3b8;border-color:#d4ad62;color:#6f4607;}
+  .pill.error{background:#f5d5d1;border-color:#cf8b82;color:#7d2118;}
+  .wrap{max-width:1080px;margin:0 auto;padding:18px 20px 38px;}
+  .card{background:var(--white);border:1px solid var(--line);box-shadow:0 1px 0 rgba(14,35,64,.05);padding:16px 18px;margin-top:14px;}
+  h2{font-family:var(--font-title);font-size:21px;line-height:1.15;color:var(--navy);margin:0;font-weight:700;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+  .section-head .hint{margin:0;color:var(--muted);font-size:12px;}
+  .options{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .check{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--ink);cursor:pointer;user-select:none;}
+  .check input{width:16px;height:16px;accent-color:var(--navy);cursor:pointer;}
+  .check input:disabled{cursor:default;}
+  .tag{display:inline-block;font-family:var(--font-mono);font-size:9.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--amber);border:1px solid #d8bd86;background:#fbf3e3;padding:2px 6px;margin-left:6px;vertical-align:middle;}
+  .run-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;}
+  .run-title{font-family:var(--font-title);font-size:26px;line-height:1.15;color:var(--navy);margin:8px 0 3px;font-weight:700;}
+  .run-meta{margin:0;color:var(--muted);font-size:12.5px;}
+  .run-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:4px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid var(--line-strong);background:var(--white);color:var(--ink);font:inherit;font-size:13.5px;font-weight:750;text-decoration:none;cursor:pointer;border-radius:2px;white-space:nowrap;}
+  .btn:hover:not(:disabled){background:var(--paper-2);}
+  .btn:disabled,.btn.disabled{opacity:.48;cursor:not-allowed;pointer-events:none;}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:var(--white);}
+  .btn.primary:hover:not(:disabled){background:#18355b;}
+  .btn.start{background:var(--amber);border-color:#9a5e08;color:var(--white);width:100%;margin-top:auto;}
+  .btn.start:hover:not(:disabled){background:#9d610b;}
+  .btn.danger{background:var(--white);border-color:#c98f87;color:var(--red);}
+  .btn.danger:hover:not(:disabled){background:#fae9e6;}
+  .url-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+  .url-row.hidden{display:none;}
+  .url-chip{display:inline-block;font-family:var(--font-mono);font-size:11px;font-weight:650;color:var(--navy);background:#eef4f9;border:1px solid #a9c2d6;padding:6px 9px;text-decoration:none;word-break:break-all;}
+  .url-chip:hover{background:#dfeaf4;}
+  .command{margin:12px 0 0;padding:9px 11px;background:#0e2340;color:#dbe6f2;font-family:var(--font-mono);font-size:11.5px;line-height:1.45;overflow-x:auto;white-space:pre;border:1px solid #07152a;}
+  .command.hidden{display:none;}
+  .mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:11px;}
+  .mode{display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-left:4px solid var(--navy);padding:12px 13px 13px;min-height:172px;}
+  .mode-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .mode h3{font-family:var(--font-title);font-size:19px;line-height:1.15;color:var(--navy);margin:0;font-weight:700;}
+  .badge{font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;background:var(--navy);color:var(--white);padding:3px 6px;white-space:nowrap;}
+  .mode-sub{margin:6px 0 0;font-family:var(--font-mono);font-size:10.8px;font-weight:650;color:var(--amber);}
+  .mode-desc{margin:7px 0 12px;font-size:12.4px;line-height:1.42;color:var(--muted);}
+  .experiment-row{display:grid;grid-template-columns:minmax(220px,1fr) minmax(220px,1.2fr) auto;gap:11px;align-items:end;}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0;}
+  .field label,.field > span{font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);}
+  select,input[type="text"]{width:100%;min-height:42px;border:1px solid var(--line-strong);background:var(--white);color:var(--ink);font:inherit;font-size:13.5px;padding:8px 10px;border-radius:2px;}
+  select:disabled,input:disabled{opacity:.55;cursor:not-allowed;}
+  .exp-desc{margin:11px 0 0;color:var(--muted);font-size:12.2px;line-height:1.45;}
+  .output{margin:0;padding:12px 13px;background:#0b1728;color:#d6e2ee;border:1px solid #07111f;font-family:var(--font-mono);font-size:11.5px;line-height:1.45;min-height:150px;max-height:280px;overflow:auto;white-space:pre-wrap;word-break:break-word;}
+  .note{margin:0 0 10px;color:var(--muted);font-size:12px;}
+  .warn{background:#fff2cf;border:1px solid #d6ad50;color:#5f4008;padding:12px 14px;margin-top:14px;font-size:13px;line-height:1.5;}
+  .warn strong{display:block;margin-bottom:3px;color:#4b3305;}
+  .warn code{font-family:var(--font-mono);font-size:12px;background:#f6e3b3;padding:1px 4px;}
+  .warn.hidden{display:none;}
+  .footer{max-width:1080px;margin:0 auto;padding:0 20px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:11.5px;}
+  .link-danger{border:0;background:none;padding:4px 0;color:var(--red);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;}
+  .link-danger:disabled{opacity:.5;cursor:default;}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,18px);opacity:0;transition:opacity .18s ease,transform .18s ease;background:var(--navy);color:var(--white);font-weight:650;font-size:13px;padding:10px 16px;border:1px solid var(--line);max-width:90vw;z-index:50;pointer-events:none;text-align:center;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .hidden{display:none !important;}
+  @media (max-width:760px){
+    .hero-inner{padding:18px 14px 16px;align-items:flex-start;}
+    h1{font-size:29px;}
+    .wrap{padding:14px 14px 30px;}
+    .card{padding:14px;}
+    .experiment-row{grid-template-columns:1fr;}
+    .run-actions{width:100%;}
+    .run-actions .btn{flex:1;}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="eyebrow">YSS-2026 · Wildlife Intrusion Detection and Alert System</p>
+      <h1>Wildlife Alert Launcher</h1>
+      <p class="lede">Start live demos and experiment trials with one click — no terminal commands to remember.</p>
+    </div>
+    <span id="statePill" class="pill ready">Starting…</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="fileWarn" class="warn hidden">
+    <strong>This page needs the launcher server.</strong>
+    Run <code>./start_launcher.sh</code> (or <code>.venv/bin/python launcher.py</code>) in
+    <code>runtime</code>, then use the local URL it prints.
+  </div>
+
+  <section class="card" aria-live="polite">
+    <h2>Current run</h2>
+    <div class="run-head">
+      <div>
+        <p id="runTitle" class="run-title">Nothing running</p>
+        <p id="runMeta" class="run-meta">Loading launcher options…</p>
+      </div>
+      <div class="run-actions">
+        <a id="dashboardLink" class="btn primary disabled" role="link" aria-disabled="true">Open dashboard</a>
+        <button id="stopBtn" class="btn danger" type="button" disabled>Stop app</button>
+      </div>
+    </div>
+    <div id="urlRow" class="url-row hidden"></div>
+    <pre id="commandPreview" class="command hidden"></pre>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Live demo</h2>
+      <div class="options" aria-label="Launch options">
+        <label class="check"><input id="optDashboard" type="checkbox" checked> Phone dashboard</label>
+        <label class="check"><input id="optDisplay" type="checkbox" checked> Video window</label>
+        <label class="check"><input id="optSound" type="checkbox" checked> Sound</label>
+      </div>
+    </div>
+    <p class="note">Choose a mode to start. The app window and phone dashboard stay linked; the dashboard link appears here once the app prints it.</p>
+    <div id="modes" class="mode-grid"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>Experiment trials <span class="tag">locked presets</span></h2>
+      <p class="hint">One preset per run · Snapshot still works in the dashboard</p>
+    </div>
+    <div class="experiment-row">
+      <div class="field">
+        <label for="expSelect">Experiment preset</label>
+        <select id="expSelect"></select>
+      </div>
+      <div class="field">
+        <label for="trialCondition">Trial condition (optional)</label>
+        <input id="trialCondition" type="text" maxlength="120" placeholder="e.g. positive_0.5m_bright_r1" autocomplete="off">
+      </div>
+      <button id="startExpBtn" class="btn primary" type="button">Start experiment</button>
+    </div>
+    <p id="expDesc" class="exp-desc"></p>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>App output</h2>
+      <p class="hint">Last 200 lines from the running app</p>
+    </div>
+    <pre id="output" class="output">No output yet.</pre>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Launcher runs on this laptop only (localhost) · no internet · app logs stay append-only in logs/ and snapshots/</span>
+  <button id="quitBtn" class="link-danger" type="button">Quit launcher</button>
+</footer>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fileMode = location.protocol === "file:";
+  const state = { options: null, status: null, busy: false, stopping: false, quitting: false };
+  let pollTimer = null;
+  let toastTimer = null;
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function toast(message) {
+    const box = $("toast");
+    box.textContent = message;
+    box.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => box.classList.remove("show"), 2600);
+  }
+
+  async function api(path, payload) {
+    const init = { cache: "no-store" };
+    if (payload !== undefined) {
+      init.method = "POST";
+      init.headers = { "Content-Type": "application/json" };
+      init.body = JSON.stringify(payload);
+    }
+    const res = await fetch(path, init);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+    return data;
+  }
+
+  function fmtClock(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function fmtElapsed(seconds) {
+    const s = Math.max(0, Math.round(Number(seconds) || 0));
+    if (s < 60) return s + "s";
+    const m = Math.floor(s / 60);
+    const rest = s % 60;
+    return m + "m " + String(rest).padStart(2, "0") + "s";
+  }
+
+  function selectedOptions() {
+    return {
+      dashboard: $("optDashboard").checked,
+      display: $("optDisplay").checked,
+      sound: $("optSound").checked
+    };
+  }
+
+  function locked() {
+    return state.busy || state.stopping || state.quitting || !!(state.status && state.status.running);
+  }
+
+  function updateControls() {
+    const isLocked = locked();
+    for (const btn of document.querySelectorAll(".btn.start")) btn.disabled = isLocked;
+    $("startExpBtn").disabled = isLocked;
+    $("expSelect").disabled = isLocked;
+    $("trialCondition").disabled = isLocked;
+    for (const id of ["optDashboard", "optDisplay", "optSound"]) $(id).disabled = isLocked;
+
+    const running = !!(state.status && state.status.running);
+    $("stopBtn").disabled = !running || state.stopping || state.quitting || state.busy;
+    $("stopBtn").textContent = state.stopping ? "Stopping…" : "Stop app";
+    $("quitBtn").disabled = state.quitting;
+  }
+
+  function setDashboardLink(url) {
+    const link = $("dashboardLink");
+    if (url) {
+      link.href = url;
+      link.classList.remove("disabled");
+      link.setAttribute("aria-disabled", "false");
+    } else {
+      link.removeAttribute("href");
+      link.classList.add("disabled");
+      link.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  function renderUrls(urls) {
+    const row = $("urlRow");
+    row.textContent = "";
+    if (!urls || !urls.length) {
+      row.classList.add("hidden");
+      return;
+    }
+    row.classList.remove("hidden");
+    for (const entry of urls) {
+      const link = el("a", "url-chip", entry.label + ": " + entry.url);
+      link.href = entry.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      row.appendChild(link);
+    }
+  }
+
+  function renderStatus(st) {
+    const pill = $("statePill");
+    const active = st.active;
+    const running = !!st.running;
+    if (running) {
+      pill.textContent = state.stopping ? "Stopping" : "Running";
+      pill.className = "pill " + (state.stopping ? "stopped" : "running");
+    } else if (active) {
+      const code = st.exit_code;
+      const ok = code === 0;
+      pill.textContent = ok ? "Stopped" : "Exited " + (code === null || code === undefined ? "?" : code);
+      pill.className = "pill " + (ok ? "stopped" : "error");
+    } else {
+      pill.textContent = "Ready";
+      pill.className = "pill ready";
+    }
+
+    const cmd = $("commandPreview");
+    if (!active) {
+      $("runTitle").textContent = "Nothing running";
+      $("runMeta").textContent = "Choose a live mode or experiment below to start.";
+      cmd.classList.add("hidden");
+      cmd.textContent = "";
+      renderUrls([]);
+      setDashboardLink(null);
+    } else {
+      $("runTitle").textContent = active.title;
+      const bits = [];
+      if (running) {
+        bits.push("PID " + active.pid);
+        bits.push("running " + fmtElapsed(st.elapsed_s));
+      } else if (st.exit_code === 0) {
+        bits.push("finished cleanly");
+        bits.push("ran " + fmtElapsed(st.elapsed_s));
+      } else {
+        bits.push("exited with code " + (st.exit_code === null || st.exit_code === undefined ? "?" : st.exit_code));
+        bits.push("ran " + fmtElapsed(st.elapsed_s));
+      }
+      if (active.started_at) bits.push("started " + fmtClock(active.started_at));
+      $("runMeta").textContent = bits.join(" · ");
+      cmd.textContent = active.display_command;
+      cmd.classList.remove("hidden");
+      renderUrls(st.urls || []);
+      setDashboardLink(st.dashboard_url || null);
+    }
+    renderOutput(st.output || []);
+    updateControls();
+  }
+
+  function renderOutput(lines) {
+    const pre = $("output");
+    const text = lines && lines.length ? lines.join("\n") : "No output yet.";
+    if (pre.textContent === text) return;
+    const nearBottom = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 70;
+    pre.textContent = text;
+    if (nearBottom) pre.scrollTop = pre.scrollHeight;
+  }
+
+  async function refreshStatus() {
+    if (state.quitting) return;
+    try {
+      const st = await api("/api/status");
+      if (state.quitting) return;
+      state.status = st;
+      if (!st.running) state.stopping = false;
+      renderStatus(st);
+    } catch (err) {
+      if (state.quitting) return;
+      $("statePill").textContent = "Offline";
+      $("statePill").className = "pill error";
+      $("runMeta").textContent = "Cannot reach the launcher server: " + err.message;
+    }
+  }
+
+  function buildModes(modes) {
+    const wrap = $("modes");
+    wrap.textContent = "";
+    for (const mode of modes) {
+      const card = el("article", "mode");
+      const top = el("div", "mode-top");
+      top.appendChild(el("h3", "", mode.title));
+      if (mode.badge) top.appendChild(el("span", "badge", mode.badge));
+      card.appendChild(top);
+      card.appendChild(el("p", "mode-sub", mode.subtitle));
+      card.appendChild(el("p", "mode-desc", mode.description));
+      const btn = el("button", "btn start", "Start " + mode.title);
+      btn.type = "button";
+      btn.dataset.mode = mode.id;
+      btn.addEventListener("click", () => startLive(mode));
+      card.appendChild(btn);
+      wrap.appendChild(card);
+    }
+  }
+
+  function updateExperimentDescription() {
+    if (!state.options) return;
+    const chosen = state.options.experiments.find((exp) => exp.id === $("expSelect").value);
+    $("expDesc").textContent = chosen
+      ? chosen.description + " — planned use: " + chosen.condition + "."
+      : "";
+  }
+
+  function buildExperiments(experiments) {
+    const select = $("expSelect");
+    select.textContent = "";
+    for (const exp of experiments) {
+      const option = document.createElement("option");
+      option.value = exp.id;
+      option.textContent = exp.label;
+      select.appendChild(option);
+    }
+    select.addEventListener("change", updateExperimentDescription);
+    const limit = state.options && state.options.limits && state.options.limits.trial_condition;
+    if (limit) $("trialCondition").maxLength = limit;
+    updateExperimentDescription();
+  }
+
+  async function startLive(mode) {
+    if (locked()) return;
+    state.busy = true;
+    updateControls();
+    try {
+      await api("/api/start", Object.assign({ kind: "live", id: mode.id }, selectedOptions()));
+      toast("Starting " + mode.title + "…");
+    } catch (err) {
+      toast("Start failed: " + err.message);
+    } finally {
+      state.busy = false;
+      updateControls();
+      await refreshStatus();
+    }
+  }
+
+  async function startExperiment() {
+    if (locked()) return;
+    const id = $("expSelect").value;
+    if (!id) return;
+    const condition = $("trialCondition").value.trim();
+    const limit = state.options && state.options.limits && state.options.limits.trial_condition;
+    if (limit && condition.length > limit) {
+      toast("Trial condition is limited to " + limit + " characters");
+      return;
+    }
+    state.busy = true;
+    updateControls();
+    try {
+      await api(
+        "/api/start",
+        Object.assign({ kind: "experiment", id: id, trial_condition: condition }, selectedOptions())
+      );
+      toast("Starting experiment…");
+    } catch (err) {
+      toast("Start failed: " + err.message);
+    } finally {
+      state.busy = false;
+      updateControls();
+      await refreshStatus();
+    }
+  }
+
+  async function stopApp() {
+    if (!state.status || !state.status.running || state.stopping) return;
+    state.stopping = true;
+    updateControls();
+    try {
+      await api("/api/stop", {});
+      toast("Stopping app…");
+    } catch (err) {
+      state.stopping = false;
+      toast("Stop failed: " + err.message);
+    }
+    updateControls();
+    setTimeout(refreshStatus, 350);
+  }
+
+  async function quitLauncher() {
+    if (state.quitting) return;
+    const hasRunning = !!(state.status && state.status.running);
+    const question = hasRunning
+      ? "Stop the running app and quit the launcher?"
+      : "Quit the launcher?";
+    if (!window.confirm(question)) return;
+    state.quitting = true;
+    state.stopping = hasRunning;
+    updateControls();
+    clearInterval(pollTimer);
+    try {
+      await api("/api/quit", {});
+      $("statePill").textContent = "Stopped";
+      $("statePill").className = "pill stopped";
+      $("runTitle").textContent = "Launcher stopped";
+      $("runMeta").textContent = "You can close this tab. Run ./start_launcher.sh to start again.";
+      $("stopBtn").disabled = true;
+      $("quitBtn").disabled = true;
+      setDashboardLink(null);
+      renderUrls([]);
+      toast("Launcher stopped");
+    } catch (err) {
+      state.quitting = false;
+      state.stopping = false;
+      toast("Quit failed: " + err.message);
+      updateControls();
+    }
+  }
+
+  async function init() {
+    if (fileMode) {
+      $("fileWarn").classList.remove("hidden");
+      $("statePill").textContent = "Server needed";
+      $("statePill").className = "pill error";
+      $("runMeta").textContent = "Open this page through launcher.py, not directly as a file.";
+      $("quitBtn").disabled = true;
+      return;
+    }
+    $("stopBtn").addEventListener("click", stopApp);
+    $("startExpBtn").addEventListener("click", startExperiment);
+    $("quitBtn").addEventListener("click", quitLauncher);
+    try {
+      state.options = await api("/api/options");
+      buildModes(state.options.live_modes || []);
+      buildExperiments(state.options.experiments || []);
+      await refreshStatus();
+      pollTimer = setInterval(refreshStatus, 800);
+    } catch (err) {
+      $("fileWarn").classList.remove("hidden");
+      $("statePill").textContent = "Offline";
+      $("statePill").className = "pill error";
+      $("runTitle").textContent = "Launcher server not reachable";
+      $("runMeta").textContent = err.message;
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

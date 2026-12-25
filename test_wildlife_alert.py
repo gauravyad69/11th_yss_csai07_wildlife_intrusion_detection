@@ -23,6 +23,7 @@ import cv2
 import numpy as np
 
 import dashboard
+import launcher
 import wildlife_alert
 from dashboard import (
     DashboardServer,
@@ -1854,6 +1855,413 @@ class DashboardIntegrationTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as ctx:
                 wildlife_alert.main(["--dashboard", "--dashboard-port", "70000"])
         self.assertIn("--dashboard-port", str(ctx.exception))
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.stub = self.root / "stub_app.py"
+        self.stub.write_text(
+            "import signal, sys, time\n"
+            "def handle(signum, frame):\n"
+            "    print('STUB SIGINT', flush=True)\n"
+            "    raise SystemExit(0)\n"
+            "signal.signal(signal.SIGINT, handle)\n"
+            "print('Loading stub app...', flush=True)\n"
+            "print('Dashboard (this laptop): http://127.0.0.1:54321', flush=True)\n"
+            "print('Dashboard (phone on same Wi-Fi/hotspot): http://192.168.1.50:54321', flush=True)\n"
+            "print('args=' + ' '.join(sys.argv[1:]), flush=True)\n"
+            "while True:\n"
+            "    time.sleep(0.05)\n"
+        )
+        self.controller = launcher.LauncherController(
+            app_python=launcher.find_app_python(BASE_DIR),
+            app_script=self.stub,
+            cwd=BASE_DIR,
+        )
+        self.server = launcher.LauncherServer(
+            self.controller, host="127.0.0.1", port=0
+        ).start()
+        self.base = f"http://127.0.0.1:{self.server.port}"
+
+    def tearDown(self):
+        self.server.stop()
+        self._tmp.cleanup()
+
+    def _wait_status(self, predicate, timeout=6.0):
+        deadline = time.monotonic() + timeout
+        last = None
+        while time.monotonic() < deadline:
+            code, _, body = _http_get(self.base + "/api/status")
+            self.assertEqual(code, 200)
+            last = json.loads(body)
+            if predicate(last):
+                return last
+            time.sleep(0.05)
+        self.fail(f"timed out waiting for launcher status; last={last}")
+
+    def test_launcher_choices_commands_and_page(self):
+        self.assertEqual(
+            [e["id"] for e in launcher.EXPERIMENT_CHOICES],
+            list(EXPERIMENT_PROFILES),
+        )
+        for exp in launcher.EXPERIMENT_CHOICES:
+            meta = EXPERIMENT_PROFILES[exp["id"]]
+            self.assertEqual(exp["label"], meta.label)
+            self.assertEqual(exp["description"], meta.description)
+            self.assertEqual(exp["condition"], meta.condition)
+        live_ids = [m["id"] for m in launcher.LIVE_MODES]
+        self.assertEqual(len(live_ids), len(set(live_ids)))
+        self.assertEqual(len(live_ids), 6)
+        for mode in launcher.LIVE_MODES:
+            self.assertIn("--source", mode["args"])
+            self.assertIn("--profile", mode["args"])
+            profile = mode["args"][mode["args"].index("--profile") + 1]
+            self.assertIn(profile, PROFILES)
+            self.assertTrue(mode["title"] and mode["subtitle"] and mode["description"])
+
+        self.assertEqual(
+            launcher.parse_dashboard_line(
+                "Dashboard (this laptop): http://127.0.0.1:1234"
+            ),
+            ("Laptop", "http://127.0.0.1:1234"),
+        )
+        self.assertEqual(
+            launcher.parse_dashboard_line(
+                "Dashboard (phone on same Wi-Fi/hotspot): http://192.168.1.50:1234"
+            ),
+            ("Phone / LAN", "http://192.168.1.50:1234"),
+        )
+        self.assertEqual(
+            launcher.parse_dashboard_line(
+                "Dashboard on phone via ADB reverse: http://127.0.0.1:1234"
+            ),
+            ("Phone via ADB reverse", "http://127.0.0.1:1234"),
+        )
+        self.assertIsNone(
+            launcher.parse_dashboard_line(
+                "Dashboard controls: live view, profile buttons, Snapshot, recent alerts."
+            )
+        )
+
+        ctrl = launcher.LauncherController(
+            app_python="/venv/python", app_script=launcher.APP_SCRIPT
+        )
+        live = ctrl.build_command(
+            {
+                "kind": "live",
+                "id": "combined_phone",
+                "dashboard": True,
+                "display": True,
+                "sound": True,
+            }
+        )
+        self.assertEqual(
+            live["argv"][:2], ["/venv/python", str(launcher.APP_SCRIPT)]
+        )
+        self.assertEqual(
+            live["argv"][live["argv"].index("--profile") + 1], "combined"
+        )
+        self.assertEqual(
+            live["argv"][live["argv"].index("--dashboard-port") + 1], "0"
+        )
+        self.assertNotIn("--no-display", live["argv"])
+        self.assertNotIn("--no-sound", live["argv"])
+        self.assertIn("wildlife_alert.py", live["display_command"])
+        exp = ctrl.build_command(
+            {
+                "kind": "experiment",
+                "id": "exp_monkey_416",
+                "trial_condition": "  positive_0.5m_bright_r1  ",
+                "dashboard": False,
+                "display": False,
+                "sound": False,
+            }
+        )
+        self.assertEqual(
+            exp["argv"][exp["argv"].index("--experiment") + 1], "exp_monkey_416"
+        )
+        self.assertEqual(
+            exp["argv"][exp["argv"].index("--trial-condition") + 1],
+            "positive_0.5m_bright_r1",
+        )
+        self.assertNotIn("--profile", exp["argv"])
+        self.assertIn("--no-display", exp["argv"])
+        self.assertIn("--no-sound", exp["argv"])
+        self.assertNotIn("--dashboard", exp["argv"])
+        self.assertNotIn("--dashboard-port", exp["argv"])
+        self.assertEqual(exp["trial_condition"], "positive_0.5m_bright_r1")
+
+        bad_payloads = [
+            {"kind": "other", "id": "monkey_phone"},
+            {"kind": "live", "id": "missing"},
+            {"kind": "experiment", "id": "missing"},
+            {"kind": "live", "id": "monkey_phone", "dashboard": "yes"},
+            {"kind": "live", "id": "monkey_phone", "trial_condition": "x"},
+            {"kind": "experiment", "id": "exp_monkey_416", "trial_condition": "a\nb"},
+            {
+                "kind": "experiment",
+                "id": "exp_monkey_416",
+                "trial_condition": "x" * (launcher.MAX_TRIAL_CONDITION + 1),
+            },
+            {"kind": "live", "id": "monkey_phone", "display": 0},
+            {"kind": "live", "id": "monkey_phone", "sound": None},
+        ]
+        for payload in bad_payloads:
+            with self.assertRaises(launcher.LauncherValidationError):
+                ctrl.build_command(payload)
+
+        status, headers, body = _http_get(self.base + "/")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        page = body.decode()
+        for needle in (
+            "Wildlife Alert Launcher",
+            "optDashboard",
+            "optDisplay",
+            "optSound",
+            "startExpBtn",
+            "stopBtn",
+            "quitBtn",
+            "/api/start",
+            "/api/status",
+            "/api/options",
+            "/api/quit",
+            "textContent",
+        ):
+            self.assertIn(needle, page)
+        self.assertNotIn("<script src=", page)
+        self.assertNotIn("https://", page)
+
+        status, headers, body = _http_get(self.base + "/api/options")
+        self.assertEqual(status, 200)
+        self.assertIn("application/json", headers.get("Content-Type", ""))
+        opts = json.loads(body)
+        self.assertTrue(opts["ok"])
+        self.assertEqual(
+            [m["id"] for m in opts["live_modes"]],
+            [m["id"] for m in launcher.LIVE_MODES],
+        )
+        self.assertNotIn("args", opts["live_modes"][0])
+        self.assertEqual(
+            [e["id"] for e in opts["experiments"]],
+            list(EXPERIMENT_PROFILES),
+        )
+        self.assertEqual(
+            opts["defaults"], {"dashboard": True, "display": True, "sound": True}
+        )
+        self.assertEqual(
+            opts["limits"]["trial_condition"], launcher.MAX_TRIAL_CONDITION
+        )
+
+        status = json.loads(_http_get(self.base + "/api/status")[2])
+        self.assertFalse(status["running"])
+        self.assertIsNone(status["active"])
+        self.assertIsNone(status["dashboard_url"])
+
+    def test_invalid_requests_rejected(self):
+        code, _, body = _http_post(
+            self.base + "/api/start", {"kind": "live", "id": "missing"}
+        )
+        self.assertEqual(code, 400)
+        self.assertIn("unknown live mode", json.loads(body)["error"])
+        code, _, body = _http_post(
+            self.base + "/api/start", {"kind": "experiment", "id": "missing"}
+        )
+        self.assertEqual(code, 400)
+        self.assertIn("unknown experiment", json.loads(body)["error"])
+        code, _, _ = _http_post(
+            self.base + "/api/start",
+            content_type="application/x-www-form-urlencoded",
+            raw=b"kind=live&id=monkey_phone",
+        )
+        self.assertEqual(code, 400)
+        code, _, _ = _http_post(
+            self.base + "/api/start",
+            content_type="text/plain",
+            raw=b'{"kind":"live","id":"monkey_phone"}',
+        )
+        self.assertEqual(code, 400)
+        code, _, _ = _http_post(self.base + "/api/start", raw=b"{bad json")
+        self.assertEqual(code, 400)
+        code, _, _ = _http_get(self.base + "/api/unknown")
+        self.assertEqual(code, 404)
+        code, _, _ = _http_get(self.base + "/favicon.ico")
+        self.assertEqual(code, 204)
+        status = json.loads(_http_get(self.base + "/api/status")[2])
+        self.assertFalse(status["running"])
+
+    def test_live_start_urls_busy_guard_and_sigint_stop(self):
+        payload = {
+            "kind": "live",
+            "id": "monkey_phone",
+            "dashboard": True,
+            "display": True,
+            "sound": True,
+        }
+        code, _, body = _http_post(self.base + "/api/start", payload)
+        self.assertEqual(code, 200)
+        started = json.loads(body)
+        self.assertTrue(started["running"])
+        self.assertGreater(started["pid"], 0)
+        self.assertEqual(started["active"]["id"], "monkey_phone")
+        self.assertEqual(started["active"]["title"], "Monkey Watch")
+
+        status = self._wait_status(lambda s: s["dashboard_url"] is not None)
+        self.assertEqual(status["dashboard_url"], "http://127.0.0.1:54321")
+        self.assertEqual(
+            [u["label"] for u in status["urls"]], ["Laptop", "Phone / LAN"]
+        )
+        self.assertTrue(
+            any(
+                "args=--source phone --profile monkey --dashboard --dashboard-port 0"
+                in line
+                for line in status["output"]
+            )
+        )
+
+        code, _, body = _http_post(self.base + "/api/start", payload)
+        self.assertEqual(code, 409)
+        self.assertFalse(json.loads(body)["ok"])
+
+        code, _, body = _http_post(self.base + "/api/stop", {})
+        self.assertEqual(code, 200)
+        self.assertTrue(json.loads(body)["stopping"])
+        status = self._wait_status(lambda s: not s["running"])
+        self.assertEqual(status["exit_code"], 0)
+        self.assertIsNotNone(status["active"])
+        self.assertTrue(any("STUB SIGINT" in line for line in status["output"]))
+
+    def test_experiment_payload_uses_trial_condition_and_flags(self):
+        code, _, body = _http_post(
+            self.base + "/api/start",
+            {
+                "kind": "experiment",
+                "id": "exp_animals_640",
+                "trial_condition": " animal_pilot_dog_r1 ",
+                "dashboard": False,
+                "display": False,
+                "sound": False,
+            },
+        )
+        self.assertEqual(code, 200)
+        started = json.loads(body)
+        self.assertEqual(started["active"]["id"], "exp_animals_640")
+        self.assertEqual(started["active"]["trial_condition"], "animal_pilot_dog_r1")
+        status = self._wait_status(
+            lambda s: any(line.startswith("args=") for line in s["output"])
+        )
+        arg_lines = [line for line in status["output"] if line.startswith("args=")]
+        self.assertEqual(len(arg_lines), 1)
+        self.assertEqual(
+            arg_lines[0],
+            "args=--experiment exp_animals_640 "
+            "--trial-condition animal_pilot_dog_r1 --no-display --no-sound",
+        )
+        code, _, _ = _http_post(self.base + "/api/stop", {})
+        self.assertEqual(code, 200)
+        self._wait_status(lambda s: not s["running"])
+
+    def test_quit_endpoint_stops_running_app_and_server(self):
+        code, _, _ = _http_post(
+            self.base + "/api/start",
+            {"kind": "live", "id": "webcam_monkey"},
+        )
+        self.assertEqual(code, 200)
+        self._wait_status(
+            lambda s: any("Loading stub app" in line for line in s["output"])
+        )
+        server_thread = self.server.thread
+        self.assertIsNotNone(server_thread)
+        code, _, body = _http_post(self.base + "/api/quit", {})
+        self.assertEqual(code, 200)
+        self.assertTrue(json.loads(body)["quitting"])
+        server_thread.join(timeout=5.0)
+        self.assertFalse(server_thread.is_alive())
+        status = self.controller.status()
+        self.assertFalse(status["running"])
+        self.assertEqual(status["exit_code"], 0)
+
+    def test_second_launch_reuses_existing_launcher(self):
+        import contextlib
+        import io
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = launcher.main(["--no-open", "--port", str(self.server.port)])
+        self.assertEqual(code, 0)
+        self.assertIn("already running", out.getvalue())
+        self.assertIn(f"http://127.0.0.1:{self.server.port}/", out.getvalue())
+        self.assertEqual(
+            launcher._existing_launcher_url("127.0.0.1", self.server.port),
+            f"http://127.0.0.1:{self.server.port}/",
+        )
+
+    def test_real_app_launch_with_temp_logs(self):
+        mode_args = (
+            "--source",
+            "image",
+            "--image",
+            str(BASE_DIR / "test_monkey1.jpg"),
+            "--max-frames",
+            "8",
+            "--no-display",
+            "--no-sound",
+            "--log-dir",
+            str(self.root / "logs"),
+            "--snapshot-dir",
+            str(self.root / "snaps"),
+        )
+        real_controller = launcher.LauncherController(
+            cwd=BASE_DIR,
+            live_modes=[
+                {
+                    "id": "smoke",
+                    "title": "Smoke",
+                    "subtitle": "",
+                    "description": "",
+                    "args": mode_args,
+                }
+            ],
+        )
+        real_server = launcher.LauncherServer(
+            real_controller, host="127.0.0.1", port=0
+        ).start()
+        try:
+            base = f"http://127.0.0.1:{real_server.port}"
+            code, _, body = _http_post(
+                base + "/api/start",
+                {
+                    "kind": "live",
+                    "id": "smoke",
+                    "dashboard": True,
+                    "display": True,
+                    "sound": True,
+                },
+            )
+            self.assertEqual(code, 200)
+            deadline = time.monotonic() + 15.0
+            status = None
+            while time.monotonic() < deadline:
+                _, _, body = _http_get(base + "/api/status")
+                status = json.loads(body)
+                if not status["running"] and status["active"] is not None:
+                    break
+                time.sleep(0.1)
+            self.assertIsNotNone(status)
+            self.assertFalse(status["running"])
+            self.assertEqual(status["exit_code"], 0, "\n".join(status["output"]))
+            self.assertIsNotNone(status["dashboard_url"])
+            self.assertTrue(status["dashboard_url"].startswith("http://127.0.0.1:"))
+            self.assertTrue(
+                any("Summary: 8 frames" in line for line in status["output"])
+            )
+            self.assertTrue((self.root / "logs" / "frames.jsonl").is_file())
+            self.assertTrue((self.root / "logs" / "events.jsonl").is_file())
+            self.assertTrue((self.root / "snaps").is_dir())
+        finally:
+            real_server.stop()
 
 
 if __name__ == "__main__":
