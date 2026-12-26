@@ -206,20 +206,13 @@
   /* ---------- presentation UI ---------- */
   .progress{position:fixed;left:0;top:0;height:3px;width:100%;background:rgba(255,255,255,.13);z-index:120;}
   .progress > div{height:100%;width:12.5%;background:var(--amber-soft);transition:width .2s ease;}
-  .ui{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:8px;padding:6px 8px;background:#0b1a2e;border:1px solid #c9bda9;opacity:0;pointer-events:none;transition:opacity .18s ease;}
-  body.ui-visible .ui{opacity:1;pointer-events:auto;}
-  .ui-group{display:flex;align-items:center;gap:2px;}
-  .ui button{border:1px solid transparent;background:transparent;color:var(--paper);padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1;white-space:nowrap;}
-  .ui button:hover{background:var(--paper);color:var(--navy);}
-  .ui .counter{font-family:var(--font-mono);font-size:10.5px;font-weight:700;color:#c8d2e0;padding:0 8px;min-width:52px;text-align:center;}
-  .ui #notesBtn{color:var(--amber-soft);}
   .notes-panel{position:fixed;left:0;right:0;bottom:0;z-index:150;background:#0b1a2e;border-top:2px solid var(--amber-soft);padding:16px 30px 20px;transform:translateY(105%);transition:transform .22s ease;max-height:46vh;overflow:auto;}
   .notes-panel.open{transform:translateY(0);}
   .notes-head{display:flex;align-items:center;justify-content:space-between;gap:20px;max-width:1160px;margin:0 auto 8px;}
   .notes-head span{font-family:var(--font-mono);font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber-soft);}
   .notes-head button{border:1px solid #55657c;background:transparent;color:var(--paper);padding:5px 10px;font-size:10.5px;font-weight:700;cursor:pointer;}
   #notesText{margin:0 auto;max-width:1160px;font-size:16px;line-height:1.56;color:#e8e2d5;}
-  body.clean .ui, body.clean .progress, body.clean .notes-panel{display:none !important;}
+  body.clean .progress, body.clean .notes-panel{display:none !important;}
 
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important;animation:none !important;}
@@ -234,7 +227,7 @@
     .slide{display:flex !important;position:relative;inset:auto;width:1280px;height:720px;page-break-after:always;break-after:page;}
     .slide-title,.slide-thanks{display:flex !important;}
     .slide:last-child{page-break-after:auto;break-after:auto;}
-    .ui,.progress,.notes-panel{display:none !important;}
+    .progress,.notes-panel{display:none !important;}
   }
 </style>
 </head>
@@ -628,18 +621,6 @@
 </div>
 <div class="progress" aria-hidden="true"><div id="bar"></div></div>
 
-<div class="ui" id="ui">
-  <div class="ui-group">
-    <button id="prevBtn" type="button" title="Previous slide (←)">← Prev</button>
-    <span class="counter"><span id="cur">1</span> / <span id="total">9</span></span>
-    <button id="nextBtn" type="button" title="Next slide (→)">Next →</button>
-  </div>
-  <div class="ui-group">
-    <button id="notesBtn" type="button" title="Speaker notes (N)">Notes</button>
-    <button id="fullBtn" type="button" title="Fullscreen (F)">Fullscreen</button>
-  </div>
-</div>
-
 <aside class="notes-panel" id="notesPanel" aria-hidden="true">
   <div class="notes-head">
     <span id="notesTitle">Speaker notes · Slide 1</span>
@@ -668,20 +649,13 @@
   const total = slides.length;
   const stage = document.getElementById('stage');
   const bar = document.getElementById('bar');
-  const curEl = document.getElementById('cur');
-  const totalEl = document.getElementById('total');
   const notesPanel = document.getElementById('notesPanel');
   const notesTitle = document.getElementById('notesTitle');
   const notesText = document.getElementById('notesText');
-  const notesBtn = document.getElementById('notesBtn');
-  const fullBtn = document.getElementById('fullBtn');
   let idx = 0;
-  let uiTimer = null;
 
   const params = new URLSearchParams(location.search);
   if(params.has('clean')) document.body.classList.add('clean');
-
-  totalEl.textContent = String(total);
 
   function fitStage(){
     const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
@@ -690,21 +664,9 @@
   window.addEventListener('resize', fitStage);
   fitStage();
 
-  function showUI(){
-    if(document.body.classList.contains('clean')) return;
-    document.body.classList.add('ui-visible');
-    clearTimeout(uiTimer);
-    uiTimer = setTimeout(function(){
-      if(!notesPanel.classList.contains('open')){
-        document.body.classList.remove('ui-visible');
-      }
-    }, 2400);
-  }
-
   function show(n, updateHash){
     idx = Math.max(0, Math.min(total - 1, n));
     slides.forEach(function(s, i){ s.classList.toggle('active', i === idx); });
-    curEl.textContent = String(idx + 1);
     bar.style.width = ((idx + 1) / total * 100).toFixed(2) + '%';
     notesTitle.textContent = 'Speaker notes · Slide ' + (idx + 1) + ' of ' + total;
     notesText.textContent = NOTES[idx] || '';
@@ -712,15 +674,12 @@
       try { history.replaceState(null, '', '#' + (idx + 1)); }
       catch(err) { /* hash update is optional */ }
     }
-    showUI();
   }
 
   function toggleNotes(force){
     const open = typeof force === 'boolean' ? force : !notesPanel.classList.contains('open');
     notesPanel.classList.toggle('open', open);
     notesPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
-    document.body.classList.add('ui-visible');
-    if(!open) showUI();
   }
 
   function toggleFullscreen(){
@@ -731,20 +690,8 @@
     }
   }
 
-  document.getElementById('prevBtn').addEventListener('click', function(){ show(idx - 1); });
-  document.getElementById('nextBtn').addEventListener('click', function(){ show(idx + 1); });
-  notesBtn.addEventListener('click', function(){ toggleNotes(); });
   document.getElementById('notesClose').addEventListener('click', function(){ toggleNotes(false); });
-  fullBtn.addEventListener('click', toggleFullscreen);
-
-  document.addEventListener('fullscreenchange', function(){
-    fullBtn.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
-    fitStage();
-  });
-
-  window.addEventListener('mousemove', showUI);
-  window.addEventListener('mousedown', showUI);
-  window.addEventListener('touchstart', showUI, {passive:true});
+  document.addEventListener('fullscreenchange', fitStage);
 
   document.addEventListener('keydown', function(e){
     if(e.metaKey || e.ctrlKey || e.altKey) return;
@@ -763,8 +710,6 @@
       e.preventDefault(); toggleNotes();
     } else if(k === 'Escape' && notesPanel.classList.contains('open')){
       toggleNotes(false);
-    } else {
-      showUI();
     }
   });
 
@@ -781,7 +726,6 @@
 
   const hashSlide = parseInt(location.hash.replace('#', ''), 10);
   show(Number.isFinite(hashSlide) && hashSlide >= 1 ? hashSlide - 1 : 0, false);
-  showUI();
 })();
 </script>
 </body>

@@ -24,8 +24,8 @@ All slides use the existing blue theme and header, with `assets/logo_ss.jpeg` fo
 - **F** — fullscreen
 - **N** — toggle speaker notes
 - **Home / End** — first / last slide
-- Mouse/touch controls appear at the bottom when you move the mouse
-- Add `?clean=1` to the URL to hide controls (useful for screenshots or screen recording)
+- Swipe left or right on a touchscreen to change slides
+- Add `?clean=1` to the URL to hide the progress bar and notes panel for screenshots
 - Add `#4` to the URL to open slide 4 directly
 
 Speaker notes cover slides 1–8: **417 spoken words ≈ 3.2–3.3 min at 125–130 wpm** (slide 9 notes are a backup reminder only).
