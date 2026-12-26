@@ -94,17 +94,22 @@
   .toc-backup{margin:16px 0 0;font-size:14px;line-height:1.4;color:var(--muted);}
   .toc-backup strong{color:var(--navy);}
 
-  /* ---------- slide 3 · motivation ---------- */
+  /* ---------- slide 3 · motivation + objectives ---------- */
   .motivation-grid{display:grid;grid-template-columns:1.24fr .86fr;gap:48px;flex:1;min-height:0;align-items:center;}
   .mot-lead{font-family:var(--font-title);font-size:27px;line-height:1.18;color:var(--navy);margin:0 0 12px;font-weight:700;}
   .mot-copy{margin:0 0 16px;font-size:16px;line-height:1.45;color:var(--ink);}
-  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-block:1px solid var(--line-strong);padding:14px 0;}
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-block:1px solid var(--line-strong);padding:14px 0;margin-bottom:18px;}
   .stat-num{font-family:var(--font-title);font-size:38px;line-height:1;font-weight:700;color:var(--navy);white-space:nowrap;}
   .stat-num small{display:block;font-family:var(--font-body);font-size:12px;font-weight:700;color:var(--amber);margin-top:5px;}
   .stat span{display:block;font-size:13px;line-height:1.4;color:var(--muted);margin-top:5px;}
   .stat span strong{color:var(--ink);}
   .mot-evidence{padding:7px;}
   .slide-motivation .s-body{justify-content:center;}
+  .objectives h3{font-family:var(--font-title);font-size:26px;line-height:1.1;color:var(--navy);margin:0 0 10px;}
+  .obj-list{margin:0;padding-left:24px;font-size:16px;line-height:1.45;color:var(--ink);}
+  .obj-list li+li{margin-top:6px;}
+  .obj-list li::marker{color:var(--amber);font-weight:700;}
+  .obj-list strong{color:var(--navy);}
 
   /* ---------- slide 4 · research design ---------- */
   .pipeline{display:flex;align-items:stretch;gap:0;flex:none;margin-bottom:22px;}
@@ -290,7 +295,7 @@
       <div class="toc-panel">
         <div class="toc-item">
           <span class="toc-num">03</span>
-          <span class="toc-title">Why we chose this</span>
+          <span class="toc-title">Why we chose this · Our goals</span>
         </div>
         <div class="toc-item">
           <span class="toc-num">04</span>
@@ -314,7 +319,7 @@
     <footer class="s-foot"><span>Wildlife Intrusion Detection and Alert System · YSS-2026</span><span class="page">02 / 09</span></footer>
   </section>
 
-  <!-- ===================== 3 · MOTIVATION ===================== -->
+  <!-- ===================== 3 · MOTIVATION + OBJECTIVES ===================== -->
   <section class="slide slide-motivation">
     <header class="s-top">
       <div class="s-top-left">
@@ -326,7 +331,7 @@
     <div class="s-title-row">
       <span class="sec-mark">03</span>
       <h2 class="s-title">Motivation</h2>
-      <span class="title-aside">Why it matters</span>
+      <span class="title-aside">Why it matters — and what we set out to do</span>
     </div>
     <div class="s-body">
       <div class="motivation-grid">
@@ -346,6 +351,15 @@
               <div class="stat-num">US$14.9<small>≈ NPR 1,750</small></div>
               <span><strong>average macaque loss</strong> per household<br>4.2% of maize &amp; rice income · Koirala et al. (2021)</span>
             </div>
+          </div>
+          <div class="objectives">
+            <h3>Objectives</h3>
+            <ol class="obj-list">
+              <li>Build an <strong>offline early-warning system</strong> with a phone and laptop.</li>
+              <li>Detect monkeys first and ignore detections labelled as people.</li>
+              <li>Confirm detections before sending and saving alerts.</li>
+              <li>Measure processing speed and compare the two input sizes.</li>
+            </ol>
           </div>
          </div>
          <figure class="shot mot-evidence">
@@ -636,7 +650,7 @@
   const NOTES = [
     "Good morning. We are Gaurav and Shishir, mentored by Numkant Parajuli at St. Lawrence. Can an unused smartphone and laptop give a low-cost, offline wildlife warning? We will show how we built and tested the system.",
     "We will explain why we built the system and how it works, then show live results and compare the two Monkey Watch input sizes.",
-    "Wildlife conflict can hurt rural families. In the Kaski and Tanahun study, rhesus monkeys caused 74 percent of crop damage, and affected households lost about 17 percent of income. In Kavrepalanchok, macaque damage averaged about 1,750 rupees per household. We wanted to give people an earlier warning with a spare phone and laptop.",
+    "Wildlife conflict can hurt rural families. In the Kaski and Tanahun study, rhesus monkeys caused 74 percent of crop damage, and affected households lost about 17 percent of income. In Kavrepalanchok, macaque damage averaged about 1,750 rupees per household. We wanted to give people an earlier warning with a spare phone and laptop. We started with monkeys, added rules to confirm and save alerts, then measured processing speed and compared the two input sizes.",
     "An Android phone sends video at 640 by 480 and 15 frames per second over USB. Ready-made YOLOv8n models run on the laptop CPU. Monkey Watch targets monkeys; Animal Watch looks for ten selected animals. Both ignore detections labelled as people. We confirm a target in three of the last five frames and wait at least ten seconds before another alert for the same species. An alert shows a banner, plays a beep, and saves a picture and a log entry.",
     "In a live phone test, the system alerted on a monkey at 76 percent confidence, with 30 milliseconds of processing time. At dusk, it detected real monkeys at 81, 64, and 41 percent confidence. In the example on the right, it mislabeled a person as a monkey and missed the real monkey on the wall. Printed photos also triggered tabletop alerts for a monkey, an elephant, a cow, and a horse. In the laptop benchmark, the system processed 15.2 frames per second. Alerts took 0.44 to 0.53 seconds, and CPU use fell from about 470 percent to 92 percent.",
     "We ran both Monkey Watch presets on the same twenty clips from Swayambhu. The 640-pixel preset correctly alerted on eight of the nine clips with monkeys, compared with seven at 416 pixels. It also gave one more false alert on clips without monkeys. The 416-pixel preset processed about twenty-eight frames per second on the CPU, compared with about thirteen at 640 pixels.",

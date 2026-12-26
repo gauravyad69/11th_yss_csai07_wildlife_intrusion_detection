@@ -8,7 +8,7 @@ The six required sections from `Powepoint Templet YSS-2026.pptx` are kept in the
 
 1. **Title** — project title, YSS-2026 line, YSS logo, school logo, researcher names, mentor, school/college
 2. **Table of contents** — route through the talk, section page numbers and backup references note
-3. **Motivation** — crop-raiding impact and a dusk detection photo
+3. **Motivation** — crop-raiding impact, project objectives, and a dusk detection photo
 4. **Research design** — offline pipeline, profiles, alert logic, and an Animal Watch example
 5. **Live results and bench tests** — 22 Dec tabletop results, 24 Dec dusk field examples (hits and failures), measured benchmarks
 6. **Monkey Watch: 416 px vs 640 px** — measured comparison on 20 Swayambhu clips
@@ -28,7 +28,7 @@ All slides use the existing blue theme and header, with `assets/logo_ss.jpeg` fo
 - Add `?clean=1` to the URL to hide the progress bar and notes panel for screenshots
 - Add `#4` to the URL to open slide 4 directly
 
-Speaker notes cover slides 1–8: **417 spoken words ≈ 3.2–3.3 min at 125–130 wpm** (slide 9 notes are a backup reminder only).
+Speaker notes cover slides 1–8: **438 spoken words ≈ 3.4–3.5 min at 125–130 wpm** (slide 9 notes are a backup reminder only).
 
 ## Evidence shown
 
@@ -44,4 +44,4 @@ The Dec 22 and Dec 24 sessions are **preliminary convenience sessions, not a con
 
 ## PowerPoint export
 
-`presentation.pptx` is a one-image-per-slide export of this HTML deck. Rebuild it after slide wording or visual changes so presenters get the current version. The HTML is the editable source; text on the exported PowerPoint slides is not individually editable.
+`wildlife.pptx` is a one-image-per-slide export of this HTML deck. Rebuild it after slide wording or visual changes so presenters get the current version. The HTML is the editable source; text on the exported PowerPoint slides is not individually editable.
