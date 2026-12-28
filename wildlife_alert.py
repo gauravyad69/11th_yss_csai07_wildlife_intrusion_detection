@@ -9,8 +9,8 @@ Features
   still-image sources.
 * Two switchable profiles:
     - monkey : custom YOLOv8n detector (Monkey, Human); alerts on Monkey only
-    - animals: COCO YOLOv8n detector restricted to selected wild/domestic
-               animals; alerts on those classes only, person ignored
+    - animals: COCO YOLOv8n detector restricted to Cow and Elephant; alerts
+               on those two classes only, person ignored
 * Multi-frame confirmation (default: 3 of last 5 frames) and per-species
   cooldown (default 10 s).
 * On-screen alert banner, animal alert sounds (recorded clips; no beeps),
@@ -101,20 +101,9 @@ PROFILES: dict[str, Profile] = {
         label="Animal Watch",
         model="yolov8n.onnx",
         imgsz=640,
-        target_classes=(
-            "dog",
-            "cat",
-            "bird",
-            "cow",
-            "elephant",
-            "sheep",
-            "horse",
-            "bear",
-            "zebra",
-            "giraffe",
-        ),
+        target_classes=("cow", "elephant"),
         ignored_classes=("person",),
-        description="COCO YOLOv8n restricted to selected animal classes, 640 px input",
+        description="COCO YOLOv8n restricted to Cow and Elephant, 640 px input",
     ),
     "expo": Profile(
         key="expo",

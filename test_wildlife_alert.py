@@ -110,7 +110,7 @@ class ModelAndProfileTests(unittest.TestCase):
         self.assertIn("Human", monkey.ignored_classes)
         self.assertNotIn("person", animals.target_classes)
         self.assertIn("person", animals.ignored_classes)
-        self.assertIn("dog", animals.target_classes)
+        self.assertEqual(animals.target_classes, ("cow", "elephant"))
         # Expo Mode is limited to exactly three animals and ignores people.
         self.assertEqual(expo.target_classes, ("Monkey", "cow", "elephant"))
         self.assertIn("Human", expo.ignored_classes)
