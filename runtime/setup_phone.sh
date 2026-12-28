@@ -1,9 +1,13 @@
 #!/bin/sh
 # Push the ONNX Runtime worker + monkey model to a connected Android phone.
-# Usage: ./setup_phone.sh [adb-serial]
+# Usage: ./setup_phone.sh <adb-serial>
 set -e
+if [ -z "${1:-}" ]; then
+  echo "Usage: $0 <adb-serial>" >&2
+  exit 2
+fi
 ROOT=$(cd "$(dirname "$0")" && pwd)
-S=${1:-adb-<serial>._adb-tls-connect._tcp}
+S="$1"
 D=/data/local/tmp/ort
 
 echo "Target: $S"

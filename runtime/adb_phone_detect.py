@@ -36,13 +36,10 @@ def find_serial(prefer="phone_a"):
     serials = adb_devices()
     if not serials:
         raise SystemExit("No ADB device connected")
-    for s in serials:
-        model = device_model(s)
-        if prefer == "phone_b" and model.startswith("SM-S938"):
-            return s, model
-        if prefer == "phone_a" and model.startswith("CPH"):
-            return s, model
-    return serials[0], device_model(serials[0])
+    # Select among connected devices by order; avoids relying on vendor/model prefixes.
+    index = 1 if prefer == "phone_b" and len(serials) > 1 else 0
+    serial = serials[index]
+    return serial, device_model(serial)
 
 
 class PhoneWorker:
@@ -113,7 +110,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--serial", help="ADB serial (overrides --phone)")
     ap.add_argument("--phone", choices=["phone_a", "phone_b"], default=None,
-                    help="pick a connected phone by model (default: Android phone A)")
+                    help="pick a connected phone by order (default: phone_a)")
     ap.add_argument("--phone-model", default=PHONE_MODEL)
     ap.add_argument("--provider", choices=["cpu", "nnapi"], default="cpu")
     ap.add_argument("--camera", type=int, default=0)

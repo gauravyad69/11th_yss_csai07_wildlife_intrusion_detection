@@ -10,7 +10,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
 
 | Item | Honest value |
 |---|---|
-| Phone / laptop | Android phone A, Android 16 / Intel laptop CPU, standard laptop RAM, no discrete GPU |
+| Phone / laptop | Android phone (Android 16) / Intel laptop CPU, no discrete GPU |
 | Camera stream | 640×480 @ 15 FPS over USB ADB (`scrcpy --video-source=camera` + `ffmpeg`) |
 | Startup | ~5–7 s camera warm-up; initial burst discarded |
 | End-to-end latency | ~0.4–0.6 s measured against a live millisecond clock |
@@ -93,7 +93,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
     A phone is already owned, has a good camera, and needs no dedicated camera hardware. The laptop supplies the compute, display, and storage.
 
 20. **Can the phone do both camera and inference? If so, why is it slow and what are the effects?**
-    Yes, technically. A native Android app could capture with CameraX and run a small YOLOv8n model locally. We explored phone-side inference earlier, but **not** as a same-phone camera+inference app: in that test, frames came from the laptop webcam over ADB to the phone. On our Android phone A, 416 px CPU inference was ~128 ms/frame and only ~5 FPS end-to-end; 320 px was ~94 ms/~4.7 FPS; 640 px was ~282 ms/~2.5–3 FPS. A Android phone B was much faster (416 px ~28 ms, ~11–13 FPS), but it is not our target device. The phone is slower because the CPU, memory bandwidth, camera/ISP pipeline, display, and Android runtime all compete; there is no active cooling, so sustained runs heat up and throttle; the battery drains; and these FP32 ONNX models on CPU are not as efficient as the laptop. NNAPI was actually slower for these models (~543 ms at 640 px). Effects: lower FPS and higher latency, so 3-of-5 confirmation takes longer and brief animal appearances can be missed; thermal throttling can make performance drop further; long runs are less stable; and logging/display/dashboard are harder without a laptop. That is why the final design keeps the phone as the camera and puts inference on the laptop (~15 FPS, ~0.5 s end-to-end, easier logging). A phone-only version would need a native app, a 320 px or quantized model, and GPU/NPU delegates — future work.
+    Yes, technically. A native Android app could capture with CameraX and run a small YOLOv8n model locally. We explored phone-side inference earlier, but **not** as a same-phone camera+inference app: in that test, frames came from the laptop webcam over ADB to the phone. On the tested Android phone, 416 px CPU inference was ~128 ms/frame and only ~5 FPS end-to-end; 320 px was ~94 ms/~4.7 FPS; 640 px was ~282 ms/~2.5–3 FPS. A second Android phone was much faster (416 px ~28 ms, ~11–13 FPS), but it is not our target device. The phone is slower because the CPU, memory bandwidth, camera/ISP pipeline, display, and Android runtime all compete; there is no active cooling, so sustained runs heat up and throttle; the battery drains; and these FP32 ONNX models on CPU are not as efficient as the laptop. NNAPI was actually slower for these models (~543 ms at 640 px). Effects: lower FPS and higher latency, so 3-of-5 confirmation takes longer and brief animal appearances can be missed; thermal throttling can make performance drop further; long runs are less stable; and logging/display/dashboard are harder without a laptop. That is why the final design keeps the phone as the camera and puts inference on the laptop (~15 FPS, ~0.5 s end-to-end, easier logging). A phone-only version would need a native app, a 320 px or quantized model, and GPU/NPU delegates — future work.
 
 21. **Why ADB and scrcpy instead of an IP-camera app?**
     No phone app installation, stable USB connection, and low latency. MJPEG URL, webcam, and still-image sources remain supported as fallbacks. The abstract mentioned an MJPEG app; this is an implementation refinement.
@@ -102,7 +102,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
     USB avoids Wi-Fi jitter, dropouts, and phone-sleep issues at the expo. Wireless ADB remains the backup.
 
 23. **What hardware are you using?**
-    Android phone A (Android 16) and an Intel laptop CPU laptop with standard laptop RAM and no discrete GPU.
+    An Android 16 phone and an Intel laptop CPU with no discrete GPU.
 
 24. **Why 640×480 at 15 FPS?**
     It is enough resolution for tabletop-distance detection while keeping bandwidth and latency low. Higher resolution would increase accuracy potential but also processing and transport cost.

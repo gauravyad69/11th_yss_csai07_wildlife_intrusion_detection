@@ -47,8 +47,8 @@ INTRO = [
 ]
 
 METHODS = [
-    "A stock Android phone (Android phone A) is the camera; a laptop (Intel Core laptop CPU, "
-    "standard laptop RAM, no GPU) processes all frames locally. No phone app is installed: 640 × 480 "
+    "A stock Android phone is the camera; a laptop (Intel laptop CPU, "
+    "no discrete GPU) processes all frames locally. No phone app is installed: 640 × 480 "
     "video at 15 fps is captured over USB ADB with scrcpy (wireless ADB is a backup), decoded "
     "by ffmpeg, and passed through a bounded two-frame queue that drops stale frames; MJPEG, "
     "snapshot-URL, webcam and still-image sources are also supported. Two pre-exported "

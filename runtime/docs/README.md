@@ -23,8 +23,8 @@ These docs record what was built, tested, measured, learned, and still needs to 
 - **Human rule:** human/person detections never trigger alerts and their boxes are hidden by default (`--show-ignored` draws them grey).
 - **Alert logic:** target must appear in at least **3 of the last 5 processed frames**; per-species cooldown default **10 s**.
 - **Alert outputs:** red on-screen banner, bounding box, animal alert sound (recorded clip or TTS fallback; `expo-mode` branch has no beep), CSV log row, annotated JPEG snapshot.
-- **Camera:** Android phone A (Android 16) over ADB using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
-- **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
+- **Camera:** An Android 16 phone over ADB using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
+- **Inference location:** entirely on the laptop CPU (Intel laptop CPU, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
 - **Phone camera module:** [`../phone_camera.py`](../phone_camera.py)
 - **Tests:** [`../test_wildlife_alert.py`](../test_wildlife_alert.py) — 10/10 passing on `expo-mode` (6/6 on `main`).

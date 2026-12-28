@@ -153,9 +153,23 @@ class ModelAndProfileTests(unittest.TestCase):
         dets = detector.detect(monkey_image)
         self.assertTrue(any(d.species == "Monkey" and d.conf > 0.8 for d in dets), dets)
 
-        human_image = cv2.imread(str(BASE_DIR / "human-only test photo"))
-        self.assertIsNotNone(human_image)
-        human_dets = detector.detect(human_image)
+        # Exercise the human-overlap guard without shipping a personal photo:
+        # an overlapping high-confidence person detection suppresses Monkey.
+        class StaticDetector:
+            def __init__(self, detections):
+                self.detections = detections
+
+            def detect(self, frame):
+                return self.detections
+
+        box = np.array([10.0, 10.0, 110.0, 110.0])
+        guarded_detector = EnsembleDetector.__new__(EnsembleDetector)
+        guarded_detector.profile = expo
+        guarded_detector.detectors = [
+            StaticDetector([Detection(box=box, species="Monkey", conf=0.90)]),
+            StaticDetector([Detection(box=box, species="person", conf=0.90, ignored=True)]),
+        ]
+        human_dets = guarded_detector.detect(np.zeros((120, 120, 3), dtype=np.uint8))
         self.assertFalse(any(d.species == "Monkey" for d in human_dets), human_dets)
         self.assertTrue(any(d.species == "person" and d.ignored for d in human_dets), human_dets)
 

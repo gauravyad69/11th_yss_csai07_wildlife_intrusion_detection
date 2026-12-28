@@ -89,7 +89,7 @@ The abstract was written before hands-on implementation. The actual system is mo
 
 | Topic | Abstract wording | Actual implementation (20 Dec 2026) |
 |---|---|---|
-| Phone→laptop video transport | “Smartphone streams 640 × 480 MJPEG video over a local hotspot or USB”; materials list a “Free IP-camera/MJPEG streaming application on the phone” | Live phone camera uses **ADB + `scrcpy --video-source=camera` + `ffmpeg`** (no phone app installed, no MJPEG app needed). MJPEG URL, single-JPEG, webcam, and still-image sources are still supported by `wildlife_alert.py` as fallbacks. Tested over wireless ADB to the Android phone A; final demo uses a USB ADB cable for stability/lowest jitter (wireless is the backup). |
+| Phone→laptop video transport | “Smartphone streams 640 × 480 MJPEG video over a local hotspot or USB”; materials list a “Free IP-camera/MJPEG streaming application on the phone” | Live phone camera uses **ADB + `scrcpy --video-source=camera` + `ffmpeg`** (no phone app installed, no MJPEG app needed). MJPEG URL, single-JPEG, webcam, and still-image sources are still supported by `wildlife_alert.py` as fallbacks. Tested over wireless ADB to an Android phone; final demo uses a USB ADB cable for stability/lowest jitter (wireless is the backup). |
 | Animal Watch class list | Abstract lists dog, cat, bird, cow, elephant | Implementation is deliberately restricted to `cow` and `elephant` only (COCO model); `person` is always ignored. |
 | Model input size | 416 px recommended for Monkey Watch, with 640/320 variants for comparison | Confirmed: Monkey Watch defaults to `monkey_yolov8n_416.onnx` (416 px); 320/640 variants exist and were benchmarked. Animal Watch uses COCO at 640 px. |
 | Human handling | Human never triggers alerts | Implemented: `Human` in monkey profile and `person` in animal profile are excluded from tracker/history/alerts; their boxes are hidden by default on the expo branch (`--show-ignored` draws them grey as “ignored”). |
@@ -109,7 +109,7 @@ The abstract was written before hands-on implementation. The actual system is mo
   - `phone_camera.py` (ADB phone camera, low-latency bounded buffer)
   - `test_wildlife_alert.py` (6 unit tests passing)
   - `requirements.txt`, updated `README.md`, and these docs
-- Live phone camera verified with Android phone A over ADB at 640×480 @ 15 fps.
+- Live phone camera verified with an Android phone over ADB at 640×480 @ 15 fps.
 - Still-image detection, human suppression, animal-profile alert, CSV/snapshot outputs, beep, and UI verified.
 - Latency bug found and fixed; end-to-end ~0.5 s measured against live clock.
 - Audio alert is a generated two-tone WAV played via `paplay`/`pw-play`/`aplay` (no text-to-speech/voice).

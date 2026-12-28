@@ -32,7 +32,7 @@ Animal profile alerts on: `cow`, `elephant` only; `person` is shown ignored. All
 
 ## 2. CPU inference benchmarks (laptop)
 
-Environment: laptop CPU, standard laptop RAM, no dGPU, ONNX Runtime 1.32.0 CPU. Measurements vary with CPU contention, thread count, and whether ORT spin-waiting is enabled.
+Environment: Intel laptop CPU, no dGPU, ONNX Runtime 1.32.0 CPU. Measurements vary with CPU contention, thread count, and whether ORT spin-waiting is enabled.
 
 ### Single-image / `infer` benchmarks (earlier run, idle CPU, 4 threads)
 
@@ -203,7 +203,7 @@ Snapshots are at `runtime/snapshots/20261220_*.jpg` (9 files). This demonstrated
 3. **COCO is not a wildlife detector:** Animal Watch is restricted to `cow` and `elephant` only; it cannot detect monkeys, wild boars, leopards, deer, or rhinos. Historical COCO testing also misclassified a monkey photo as `bear 59%` (now filtered out). Good for demonstrating reconfigurable profile/class filtering, not species-accurate wildlife coverage.
 4. **Latency is bounded and ~0.4–0.6 s, not zero:** phone camera/encoder pipeline itself contributes most latency; startup camera warm-up ~5–7 s with initial buffered burst discarded. Not suitable for safety-critical real-time control requiring <100 ms.
 5. **ADB transport dependency:** development was tested over wireless ADB; final demo uses a USB ADB cable to avoid Wi-Fi/phone-sleep dropouts and jitter. Wireless remains a backup (`adb pair` / `adb connect <ip>:<port>`). Keep the phone awake/unlocked; on USB, accept the RSA authorization prompt and use `--serial` if multiple devices are attached.
-6. **Performance is laptop/phone specific:** Intel laptop CPU 4-core CPU; COCO 640 runs around ~10–15 fps capacity (latest-frame dropping keeps latency bounded when slower than 15 fps source).
+6. **Performance is laptop/phone specific:** 4-core Intel laptop CPU; COCO 640 runs around ~10–15 fps capacity (latest-frame dropping keeps latency bounded when slower than 15 fps source).
 7. **No ultra-low-light/night evaluation yet;** expected accuracy drops in dim light/longer distance (planned trials will quantify).
 8. **Audio beep uses external player** (`paplay`/`pw-play`/`aplay`); falls back to terminal bell if none present.
 9. **Legacy scripts/models** (`adb_phone_detect.py`, `mobile/`, ESP32 notes) are reference only; report should distinguish final architecture from earlier explored architecture.

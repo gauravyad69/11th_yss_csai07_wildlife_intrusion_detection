@@ -50,8 +50,8 @@ cd runtime
   reader thread drains the stream into a bounded two-frame buffer, dropping
   stale frames so latency never builds up; `ffmpeg`/`scrcpy` diagnostics go to
   log files rather than blocking pipes. Requirements on the laptop: `adb`,
-  `scrcpy` 5.x and `ffmpeg`; the phone (Android 12+, tested on Android phone A /
-  Android 16) needs no app installed. On startup the app wakes the phone,
+  `scrcpy` 5.x and `ffmpeg`; the phone (Android 12+, tested on an Android 16 phone)
+  needs no app installed. On startup the app wakes the phone,
   force-stops common camera apps so the sensor is available, and drops the
   initial camera warm-up burst. Phone startup takes about 5–7 s; after that the
   live view stays about **0.4–0.6 s** behind real time (measured against a
@@ -111,10 +111,10 @@ cd runtime
   pre-restriction check: raw COCO scored the monkey photo as `bear 59%`; the
   current Animal Watch profile targets only `cow` and `elephant`, so it now
   discards `bear`.
-- Human suppression: `human-only test photo` with Animal Watch yields
+- Human suppression: a human-only test photo with Animal Watch yields
   `person 90%` / `person 38%` as ignored (not drawn by default), 0 alerts,
   empty CSV.
-- Live phone camera: Android phone A over ADB, 640×480 @ 15 FPS. Verified
+- Live phone camera: an Android phone over ADB, 640×480 @ 15 FPS. Verified
   end-to-end against a live on-screen clock: the decoded phone frame is
   ~0.4–0.6 s behind real time, constant over an 8–9 s run, including while
   running YOLOv8n inference on every frame (15.2 processed FPS, 0 steady
@@ -142,7 +142,7 @@ Real-time object detection from the integrated webcam, running fully on CPU.
 | `monkey_yolov8n_320.onnx` | **Monkey**, **Human** | YOLOv8n at 320 px | Fastest |
 
 Both are nano-sized (~12 MB ONNX, 3.2 M parameters, ~8 GFLOPs) and were chosen
-for this machine: laptop CPU (4 cores / 8 threads), standard laptop RAM, Intel integrated graphics iGPU,
+for this machine: 4-core Intel laptop CPU with integrated graphics,
 **no discrete GPU**. No PyTorch is needed at runtime — only numpy, opencv-python
 and onnxruntime.
 
@@ -213,13 +213,13 @@ local rules, and keep a human supervisor in the loop.
 The phone runs **only** the neural network; the laptop captures webcam frames,
 encodes them as JPEG, sends them over ADB, and draws the returned boxes.
 
-Two phones were connected: Android phone A and Android phone B.
+Two Android phones were tested.
 Select with `--phone phone_a|phone_b` (default phone_a) or an explicit `--serial`.
 
 Setup (already done, reproducible with):
 
 ```bash
-chmod +x setup_phone.sh && ./setup_phone.sh
+chmod +x setup_phone.sh && ./setup_phone.sh <adb-serial>
 ```
 
 What gets pushed to `/data/local/tmp/ort/`: `phone_infer` (NDK-built ARM64
