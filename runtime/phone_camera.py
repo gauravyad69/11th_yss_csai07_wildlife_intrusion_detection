@@ -56,7 +56,7 @@ class PhoneCamera:
     """Low-latency camera stream from an Android phone connected over ADB.
 
     Parameters mirror the useful scrcpy camera options.  ``camera_id=0`` is the
-    main back camera on the Android phone A; use ``--camera-id`` to try another
+    main back camera on the tested Android phone; use ``--camera-id`` to try another
     camera (scrcpy lists them with ``scrcpy --list-cameras``).
 
     ``read(timeout)`` returns ``(True, bgr_frame)`` or ``(False, None)`` if no

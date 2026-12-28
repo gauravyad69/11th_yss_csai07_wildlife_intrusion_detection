@@ -22,8 +22,8 @@ These docs record what was built, tested, measured, learned, and still needs to 
 - **Human rule:** human/person detections never trigger alerts.
 - **Alert logic:** target must appear in at least **3 of the last 5 processed frames**; per-species cooldown default **10 s**.
 - **Alert outputs:** red on-screen banner, bounding box, beep, CSV log row, annotated JPEG snapshot, plus every-frame `frames.jsonl` detection/telemetry log and `events.jsonl` lifecycle/control log (append-only, background writer).
-- **Camera:** Android phone A (Android 16) over ADB (USB, wireless debugging, or the phone's own Wi-Fi hotspot with `--hotspot`) using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
-- **Inference location:** entirely on the laptop CPU (Intel laptop CPU, standard laptop RAM, no discrete GPU). No cloud.
+- **Camera:** Android phone (Android 16) over ADB (USB, wireless debugging, or the phone's own Wi-Fi hotspot with `--hotspot`) using `scrcpy --video-source=camera` → `ffmpeg` → Python; no app installed on the phone.
+- **Inference location:** entirely on the laptop CPU (Intel laptop CPU, no discrete GPU). No cloud.
 - **Main program:** [`../wildlife_alert.py`](../wildlife_alert.py)
 - **Phone camera module:** [`../phone_camera.py`](../phone_camera.py)
 - **Hotspot ADB helper:** [`../wireless_adb.py`](../wireless_adb.py) (`--hotspot` auto-connect)

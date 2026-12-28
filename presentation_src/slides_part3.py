@@ -111,7 +111,7 @@ def slide_limitations(prs, page: int, total: int, notes: str):
          "~5–7 s once; the first buffered burst is dropped automatically."),
         ("DEPENDENCIES", CYAN, "Platform-specific today",
          "USB ADB for the final demo (wireless backup); phone must stay awake/unlocked; one camera "
-         "process at a time. Numbers are tied to the laptop CPU laptop CPU."),
+         "process at a time. Numbers are tied to the tested laptop CPU."),
     ]
     xs = [0.45, 3.5367, 6.6233]
     ys = [1.24, 3.12]

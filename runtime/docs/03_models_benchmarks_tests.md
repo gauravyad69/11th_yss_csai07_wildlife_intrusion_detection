@@ -34,7 +34,7 @@ Animal profile alerts on: `dog, cat, bird, cow, elephant, sheep, horse, bear, ze
 
 ## 2. CPU inference benchmarks (laptop)
 
-Environment: laptop CPU, standard laptop RAM, no dGPU, ONNX Runtime 1.32.0 CPU. Measurements vary with CPU contention, thread count, and whether ORT spin-waiting is enabled.
+Environment: Intel laptop CPU, no dGPU, ONNX Runtime 1.32.0 CPU. Measurements vary with CPU contention, thread count, and whether ORT spin-waiting is enabled.
 
 ### Single-image / `infer` benchmarks (earlier run, idle CPU, 4 threads)
 
@@ -268,7 +268,7 @@ Snapshots are at `runtime/snapshots/20261220_*.jpg` (9 files). This demonstrated
 - `adb devices` shows `adb-<serial>._adb-tls-connect._tcp device` (Android phone A).
 - `adb shell dumpsys media.camera` confirmed camera device 0 closed after app cleanup; no stuck camera clients left.
 - Phone test required waking/unlocking screen; app sends `KEYCODE_WAKEUP`, force-stops camera apps first, and worked with camera 0.
-- `scrcpy --list-cameras` IDs: 0 back 4624×3468, 1 front 2304×1728, 2 back 1600×1200, 3 back.
+- `scrcpy --list-cameras` lists multiple back/front camera IDs; the app uses camera 0 by default.
 - `ffprobe` on test scrcpy recordings: codec h264, 640×480, avg_frame_rate 15/1 in early run (some later streams measured ~15–18 FPS variable).
 - OpenCV window tested with `QT_QPA_PLATFORM=xcb DISPLAY=:0`; display mode exited 0 with `--max-frames`.
 - `paplay`, `pw-play`, `ffplay`, `xdotool` available; no `v4l2loopback`; no passwordless `sudo`.
@@ -280,7 +280,7 @@ Snapshots are at `runtime/snapshots/20261220_*.jpg` (9 files). This demonstrated
 3. **COCO is not a wildlife detector:** Animal Watch supports 10 selected common animals only; cannot detect monkeys, wild boars, leopards, deer, rhinos; monkey photo misclassified as `bear 59%` by COCO. Good for demonstrating reconfigurable profile/class filtering, not species-accurate wildlife coverage.
 4. **Latency is bounded and ~0.4–0.6 s, not zero:** phone camera/encoder pipeline itself contributes most latency; startup camera warm-up ~5–7 s with initial buffered burst discarded. Not suitable for safety-critical real-time control requiring <100 ms.
 5. **ADB transport dependency:** development was tested over wireless ADB; final demo uses a USB ADB cable to avoid Wi-Fi/phone-sleep dropouts and jitter. Wireless remains a backup (`adb pair` / `adb connect <ip>:<port>`). Keep the phone awake/unlocked; on USB, accept the RSA authorization prompt and use `--serial` if multiple devices are attached.
-6. **Performance is laptop/phone specific:** Intel laptop CPU 4-core CPU; COCO 640 runs around ~10–15 fps capacity (latest-frame dropping keeps latency bounded when slower than 15 fps source).
+6. **Performance is laptop/phone specific:** 4-core Intel laptop CPU; COCO 640 runs around ~10–15 fps capacity (latest-frame dropping keeps latency bounded when slower than 15 fps source).
 7. **No ultra-low-light/night evaluation yet;** expected accuracy drops in dim light/longer distance (planned trials will quantify).
 8. **Audio beep uses external player** (`paplay`/`pw-play`/`aplay`); falls back to terminal bell if none present.
 9. **Legacy scripts/models** (`adb_phone_detect.py`, `mobile/`, ESP32 notes) are reference only; report should distinguish final architecture from earlier explored architecture.

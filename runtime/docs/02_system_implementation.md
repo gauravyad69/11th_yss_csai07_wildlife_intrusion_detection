@@ -5,7 +5,7 @@
 ```
 ┌──────────────────────────┐
 │ Android phone            │
-│ Android phone A (A16)    │
+│ Android phone (A16)      │
 │ camera id 0, 640×480@15  │
 └─────────────┬────────────┘
               │ ADB (USB, wireless debugging, or phone-hotspot TCP 5555)
@@ -44,22 +44,21 @@ Everything runs locally on the laptop. The phone only captures and encodes camer
 
 ### Laptop
 
-- CPU: Intel Core laptop CPU (4 physical cores / 8 logical threads; `nproc` = 8)
-- RAM: 15 GB
-- GPU: Intel integrated graphics integrated only; no discrete GPU
+- CPU: 4-core Intel laptop CPU (8 logical threads; `nproc` = 8)
+- GPU: integrated graphics only; no discrete GPU
 - Display session: Wayland + XWayland (`XDG_SESSION_TYPE=wayland`, `DISPLAY=:0`, `QT_QPA_PLATFORM=wayland;xcb`)
 - The app sets `QT_QPA_PLATFORM=xcb` before importing OpenCV when `DISPLAY` is set and Wayland is detected, so OpenCV's bundled Qt uses XWayland and the window opens correctly.
 
 ### Phone
 
-- Model: Android phone A, Android 16
-- ADB device serials observed during development: `adb-<serial>._adb-tls-connect._tcp` (wireless debugging over local network) and `<phone-ip>:5555` / `<phone-ip>:5555` (after `adb tcpip 5555`; earlier IPs observed). USB ADB gives the lowest jitter; for cable-free field use the app supports the phone's own **Wi-Fi hotspot**: `adb tcpip 5555` once, join the laptop to the phone hotspot, then `--hotspot` auto-detects the gateway and connects `<gateway>:5555`. `--serial <serial>` selects a specific device when multiple entries are attached; `--hotspot` passes the resolved serial explicitly to both `PhoneCamera` and `PhoneKeyListener`. Note: `adb tcpip 5555` does not persist across phone reboot; re-run once after a reboot.
-- Screen size: 1080 × 2412
+- Model: Android phone (Android 16)
+- ADB device serials and local-network IPs observed during development are redacted. Use your own device serial or `<phone-ip>:5555` after `adb tcpip 5555`. USB ADB gives the lowest jitter; for cable-free field use the app supports the phone's own **Wi-Fi hotspot**: `adb tcpip 5555` once, join the laptop to the phone hotspot, then `--hotspot` auto-detects the gateway and connects `<gateway>:5555`. `--serial <serial>` selects a specific device when multiple entries are attached; `--hotspot` passes the resolved serial explicitly to both `PhoneCamera` and `PhoneKeyListener`. Note: `adb tcpip 5555` does not persist across phone reboot; re-run once after a reboot.
+- Screen: 1080p-class portrait display
 - Wake command used by app: `adb shell input keyevent KEYCODE_WAKEUP`
 - Camera IDs from `scrcpy --list-cameras`:
-  - `0`: back camera, 4624×3468 (selected as default; reliable in tests)
-  - `1`: front camera, 2304×1728 (tested OK; used to inspect surroundings)
-  - `2`: back camera, 1600×1200 (worked in early tests at 640×480; later one test returned black frames — prefer camera 0)
+  - `0`: back camera (selected as default; reliable in tests)
+  - `1`: front camera (tested OK; used to inspect surroundings)
+  - `2`: alternate back camera (worked in early tests; later one test returned black frames — prefer camera 0)
   - `3`: back camera
 - Camera apps force-stopped before opening the camera so the sensor is free:
   - `com.google.android.GoogleCameraEng`
@@ -138,7 +137,6 @@ Path root: `runtime/`
 | `monkey_yolov8n.pt` | Original PyTorch weight downloaded from Hugging Face |
 | `yolov8n.onnx` | COCO YOLOv8n 80-class model for Animal Watch |
 | `test_monkey1.jpg`, `test_monkey2.jpg` | Verified monkey test photos |
-| `human-only test photo` | COCO test image with two people (human suppression test) |
 | `result_monkey_yolov8n_test_monkey1.jpg`, `result_monkey_yolov8n_test_monkey2.jpg` | Legacy annotated outputs from `test_image.py` |
 | `mobile/` | Earlier NDK/ONNX Runtime Android phone-side inference worker, headers, libs (`phone_infer.cpp`, `phone_infer`, `libonnxruntime.so`, AAR) |
 | `logs/alerts.csv`, `snapshots/*.jpg` | Evidence from the 20 Dec 2026 live phone run (old latency build; 9 Monkey alerts). New runs append to `logs/alerts.csv` and write `logs/frames.jsonl` + `logs/events.jsonl` without altering these files. |
@@ -149,7 +147,7 @@ Path root: `runtime/`
 |---|---|
 | `detect_webcam.py` | Earlier webcam detector; provides reusable `COCO_NAMES`, `infer()` (auto-detects YOLO export layout), and was benchmarked for preprocessing/inference. |
 | `esp32_feed.py` | `MJPEGSource`, `SnapshotSource` for URL streams; reused by `wildlife_alert.py` for `--source url`. |
-| `adb_phone_detect.py` | Earlier reverse-direction ADB phone-inference app; supports multiple Android, phone models, benchmarks. |
+| `adb_phone_detect.py` | Earlier reverse-direction ADB phone-inference app; supports multiple Android phone models, benchmarks. |
 | `test_image.py` | Earlier still-image test script (uses 640/onnx models; outputs `result_*.jpg`). |
 | `setup_phone.sh` | Pushes phone-side inference files/models to `/data/local/tmp/ort/` (legacy). |
 | `make_project_doc.py` | Builds the older Word project doc (`Wildlife_Intrusion_Detection_and_Alert_System.docx`). |

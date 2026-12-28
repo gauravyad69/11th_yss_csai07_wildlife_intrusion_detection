@@ -91,8 +91,8 @@ cd runtime
   reader thread drains the stream into a bounded two-frame buffer, dropping
   stale frames so latency never builds up; `ffmpeg`/`scrcpy` diagnostics go to
   log files rather than blocking pipes. Requirements on the laptop: `adb`,
-  `scrcpy` 5.x and `ffmpeg`; the phone (Android 12+, tested on Android phone A /
-  Android 16) needs no app installed. ADB can run over **USB**, an existing
+  `scrcpy` 5.x and `ffmpeg`; the phone (Android 12+, tested on an Android 16 phone)
+  needs no app installed. ADB can run over **USB**, an existing
   wireless-debugging connection, or the phone's own **Wi-Fi hotspot**
   (`--hotspot`, see below). On startup the app wakes the phone,
   force-stops common camera apps so the sensor is available, and drops the
@@ -455,7 +455,7 @@ to standardize on port 5555 for `--hotspot`.
   snapshot link displayed correctly. No physical phone was connected during
   this check (`adb devices` empty); test the printed LAN URL or
   `http://127.0.0.1:8080` ADB-reverse URL once on the venue phone/hotspot.
-- Wireless ADB (TCP): the real app ran headless against the Android phone A at
+- Wireless ADB (TCP): the real app ran headless against an Android phone at
   `<phone-ip>:5555` (over the local Wi-Fi, same TCP ADB path as hotspot)
   for 30 frames: phone camera ready, ~16 FPS average, session ended cleanly.
   `wireless_adb.py --gateway <phone-ip>` also confirmed the real ADB
@@ -487,13 +487,13 @@ to standardize on port 5555 for `--hotspot`.
   species; ~9.5 FPS avg). Live phone-camera speed with the combined profile
   was not measured (phone was in use), so expect drops/slower FPS than single
   profiles.
-- Human suppression: `human-only test photo` with Animal Watch yields
+- Human suppression: a human-only test photo with Animal Watch yields
   `person 90%` / `person 38%` as ignored, 0 alerts, empty CSV. Combined
   profile still ignores `person`/`Human`, but be aware of the custom monkey
-  model caveat below: on `human-only test photo` it false-positives
+  model caveat below: on that photo it false-positives
   `Monkey 65%` just as in Monkey Watch; raise `--conf` or re-test with
   representative footage.
-- Live phone camera: Android phone A over ADB, 640×480 @ 15 FPS. Verified
+- Live phone camera: an Android phone over ADB, 640×480 @ 15 FPS. Verified
   end-to-end against a live on-screen clock: the decoded phone frame is
   ~0.4–0.6 s behind real time, constant over an 8–9 s run, including while
   running YOLOv8n inference on every frame (15.2 processed FPS, 0 steady
@@ -518,7 +518,7 @@ Real-time object detection from the integrated webcam, running fully on CPU.
 | `monkey_yolov8n_320.onnx` | **Monkey**, **Human** | YOLOv8n at 320 px | Fastest |
 
 Both are nano-sized (~12 MB ONNX, 3.2 M parameters, ~8 GFLOPs) and were chosen
-for this machine: laptop CPU (4 cores / 8 threads), standard laptop RAM, Intel integrated graphics iGPU,
+for this machine: 4-core Intel laptop CPU with integrated graphics,
 **no discrete GPU**. No PyTorch is needed at runtime — only numpy, opencv-python
 and onnxruntime.
 
@@ -589,13 +589,13 @@ local rules, and keep a human supervisor in the loop.
 The phone runs **only** the neural network; the laptop captures webcam frames,
 encodes them as JPEG, sends them over ADB, and draws the returned boxes.
 
-Two phones were connected: Android phone A and Android phone B.
+Two Android phones were tested.
 Select with `--phone phone_a|phone_b` (default phone_a) or an explicit `--serial`.
 
 Setup (already done, reproducible with):
 
 ```bash
-chmod +x setup_phone.sh && ./setup_phone.sh
+chmod +x setup_phone.sh && ./setup_phone.sh <adb-serial>
 ```
 
 What gets pushed to `/data/local/tmp/ort/`: `phone_infer` (NDK-built ARM64
