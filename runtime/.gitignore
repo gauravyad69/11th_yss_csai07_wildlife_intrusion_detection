@@ -1,0 +1,19 @@
+# Python environment / caches
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime outputs
+logs/
+snapshots/
+
+# Large model binaries (kept locally; provenance documented in docs/03)
+*.onnx
+*.onnx.data
+*.pt
+
+# Legacy mobile experiment (large headers/AAR)
+mobile/
+
+# Generated / temporary audio
+*.wav
