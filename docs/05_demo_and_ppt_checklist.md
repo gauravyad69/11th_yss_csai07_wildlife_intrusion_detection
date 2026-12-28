@@ -22,7 +22,7 @@
   ```
 - [ ] Laptop speaker/audio works; test an animal sound clip and keep `paplay` available (no beep or terminal-bell fallback on `expo-mode`).
 - [ ] Person boxes are hidden by default so a crowded expo hall stays uncluttered; add `--show-ignored` only if demonstrating ignored grey boxes.
-- [ ] Demo props: printed monkey/dog/cat/bird/cow/elephant/human photos (and/or monkey plush), phone stand, tabletop farm model if presenting trials; good lighting; plain background behind target.
+- [ ] Demo props: printed monkey/cow/elephant/human photos (and/or monkey plush), phone stand, tabletop farm model if presenting trials; good lighting; plain background behind target.
 - [ ] Confirm Python environment:
   ```bash
   cd runtime
@@ -93,7 +93,7 @@ Expected startup: `Opening source: phone ...` then after ~5–7 s `Phone camera 
    - Show empty scene → no alert.
    - Aim phone at monkey photo/plush → green box `Monkey xx%`; after 3 of last 5 frames → red `ALERT: MONKEY xx%` banner + monkey sound.
    - Show speed (latency ~0.5 s, ~15 fps); optionally move target to show live response.
-4. **Live Animal Watch (1 min):** press `A`; point at printed dog/cat/bird/cow/elephant photo → detect and alert; point at human photo → hidden by default and **no alert** (use `--show-ignored` if you want the grey `person (ignored)` / `Human (ignored)` box for the human-challenge demo; note caveat if custom model doesn't reliably detect human photos). Press `M`/`A` to switch profiles live.
+4. **Live Animal Watch (1 min):** press `A`; point at printed cow or elephant photo → detect and alert; point at human photo → hidden by default and **no alert** (use `--show-ignored` if you want the grey `person (ignored)` / `Human (ignored)` box for the human-challenge demo; note caveat if custom model doesn't reliably detect human photos). Press `M`/`A` to switch profiles live.
 5. **Evidence output (1 min):** open `logs/alerts.csv` (timestamp, profile, species, confidence, latency, frame index, snapshot path) and show annotated snapshot with banner from `snapshots/`.
 6. **Latency story (1 min):** explain found/fixed 2–3 min lag: ORT spin-wait + unbounded frame queue; now reader thread drops stale frames, 2-frame bounded buffer, spinning disabled; measured ~0.4–0.6 s against live clock; CPU dropped from ~470% to ~0.9 core.
 7. **Preliminary results & limitations (1 min):** 94%/62% at 416 px on two photos; human suppression test; COCO `bear 59%` misclassification caveat; no real-monkey field trials yet; planned tabletop trials.
@@ -120,9 +120,9 @@ Slides to include:
 2. **Problem & motivation** — Nepal crop-raiding stats (74% crop damage from rhesus monkeys in study; 17% income loss; Kavrepalanchok US$14.9/4.2%), limits of traditional/commercial solutions, opportunity of reused smartphone + laptop.
 3. **Research question / objective** — low-cost, offline, phone-as-camera + laptop YOLOv8n early warning; monkeys primary, selected animals secondary, humans never alert; measure detection/false alarms/latency.
 4. **System architecture** — use/update `fig1_architecture.png`; show actual field pipeline (ADB/scrcpy→ffmpeg→PhoneCamera bounded buffer→ONNX Runtime→tracker→UI/animal-sound/CSV/snapshot). Note MJPEG/webcam fallback supported.
-5. **Models & profiles** — custom Monkey/Human YOLOv8n (416 default, 320/640 variants) and COCO YOLOv8n filtered to 10 animals; Human/person ignored; pre-exported models, project contribution integration/alert logic/evaluation.
+5. **Models & profiles** — custom Monkey/Human YOLOv8n (416 default, 320/640 variants) and COCO YOLOv8n restricted to Cow/Elephant; Human/person ignored; pre-exported models, project contribution integration/alert logic/evaluation.
 6. **Alert logic & implementation** — 3-of-5 confirmation, 10 s cooldown, confidence threshold, annotated outputs; mention real code files and UI hotkeys.
-7. **Preliminary single-image results** — `test_monkey1.jpg` 94% (416) / 92% (640); `test_monkey2.jpg` 62% (416) / 69% (640); human suppression test `person` ignored, 0 alerts; secondary animal profile tested (bear 59% on monkey photo as COCO misclassification caveat).
+7. **Preliminary single-image results** — `test_monkey1.jpg` 94% (416) / 92% (640); `test_monkey2.jpg` 62% (416) / 69% (640); human suppression test `person` ignored, 0 alerts; historical raw-COCO `bear 59%` misclassification on the monkey photo (Animal Watch now targets only Cow/Elephant, so bear is filtered out).
 8. **Performance & latency engineering** — benchmark table (320 16 ms, 416 22–34 ms, 640 75 ms, COCO 640 63–97 ms depending threads/conditions); latency bug/fix story (470% CPU spin + queue → bounded 2-frame buffer + non-spinning ORT; measured ~0.4–0.6 s against live clock, ~15 FPS processed, ~0.9 core); startup ~5–7 s.
 9. **Planned controlled evaluation** (or actual results if completed before summit) — 20 positive trials (0.5 m / 2.0 m × bright/dim × 5), 15 negative (empty/human-only/non-target ×5), 416 vs 640 comparison, secondary animal pilot; metrics detection rate, false-alert rate, confidence, FPS, median end-to-end alert latency. Be explicit about what data is preliminary vs. actual trial results.
 10. **Limitations & future work** — no real-monkey field trial yet; small custom model domain shift/false positives; COCO lacks local wildlife species; night/distance/lighting; ADB dependency; future broader dataset, field trials, lower-latency transport, supervised non-harmful deterrents.
@@ -131,14 +131,14 @@ Slides to include:
 ### Things to update in PPT/report relative to abstract
 
 - Abstract mentions MJPEG streaming app over hotspot/USB; actual final implementation uses ADB + `scrcpy --video-source=camera` (no phone app). State this clearly as an implementation refinement; MJPEG URL source remains supported as fallback.
-- Abstract lists 5 animal classes; implementation supports 10 (added sheep, horse, bear, zebra, giraffe).
+- Abstract lists 5 animal classes; Animal Watch is now deliberately restricted to Cow and Elephant only.
 - Abstract says “live phone-to-laptop pipeline and alert logic remain to be evaluated experimentally” — now implemented and preliminarily validated live (clock latency, live Monkey 76% detection, human suppression, CSV/snapshot, audio); controlled tabletop trials still to complete.
 
 ## 6. Before-summit work items
 
 - [ ] Run controlled tabletop trials from abstract §2.4 (or clearly labeled subset) and save results/CSV/photos; compute detection rate, false alert rate, median latency, FPS; compare 416 vs 640 px.
 - [ ] Generate fresh demo evidence in repo `logs/alerts.csv` + `snapshots/` with current low-latency build (existing repo logs/snapshots are from pre-fix run).
-- [ ] Prepare/print real test photos (monkey, human, dog, cat, bird, cow, elephant) and tabletop farm model if using in trials/demo.
+- [ ] Prepare/print real test photos (monkey, human, cow, elephant) and tabletop farm model if using in trials/demo.
 - [ ] Make final PPT (PDF due 24 Dec per planning notes) and registration (22 Dec per planning notes); confirm acceptance (20 Dec).
 - [ ] Rehearse live demo with venue lighting/table height; test phone stand/angle and ADB connection; have fallback still-image command ready (`--source image --image test_monkey1.jpg ...`) in case phone camera fails on stage.
 - [ ] Review `docs/03_models_benchmarks_tests.md` for honest numbers/caveats; decide how to present abstract's 92%/69% vs 416px 94%/62% values.

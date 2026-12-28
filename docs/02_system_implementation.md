@@ -151,7 +151,7 @@ Defined in `PROFILES` in `wildlife_alert.py`:
 | Key | Label | Model | Img size | Target classes (alert) | Ignored classes |
 |---|---|---|---|---|---|
 | `monkey` (default) | Monkey Watch | `monkey_yolov8n_416.onnx` | 416 | `Monkey` | `Human` |
-| `animals` | Animal Watch | `yolov8n.onnx` (COCO) | 640 | `dog`, `cat`, `bird`, `cow`, `elephant`, `sheep`, `horse`, `bear`, `zebra`, `giraffe` | `person` |
+| `animals` | Animal Watch | `yolov8n.onnx` (COCO) | 640 | `cow`, `elephant` | `person` |
 
 Rules:
 

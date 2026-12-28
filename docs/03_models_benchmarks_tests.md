@@ -10,7 +10,7 @@ All models are pre-exported; the project contribution is system integration, ale
 | `monkey_yolov8n.onnx` + `.names` | `Monkey`, `Human` | 640×640 | Higher-resolution variant (slower) |
 | `monkey_yolov8n_320.onnx` + `.names` | `Monkey`, `Human` | 320×320 | Fastest variant |
 | `monkey_yolov8n.pt` | `Monkey`, `Human` | PyTorch source | Source weights for ONNX exports |
-| `yolov8n.onnx` | 80 COCO classes | 640×640 | Animal Watch (filtered to 10 animals; `person` ignored) |
+| `yolov8n.onnx` | 80 COCO classes | 640×640 | Animal Watch (filtered to `cow` and `elephant`; `person` ignored) |
 
 ### Provenance and hashes (from project README)
 
@@ -28,7 +28,7 @@ From `yolov8n.onnx.names`:
 
 `person, bicycle, car, motorcycle, airplane, bus, train, truck, boat, traffic light, fire hydrant, stop sign, parking meter, bench, bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe, backpack, umbrella, handbag, tie, suitcase, frisbee, skis, snowboard, sports ball, kite, baseball bat, baseball glove, skateboard, surfboard, tennis racket, bottle, wine glass, cup, fork, knife, spoon, bowl, banana, apple, sandwich, orange, broccoli, carrot, hot dog, pizza, donut, cake, chair, couch, potted plant, bed, dining table, toilet, tv, laptop, mouse, remote, keyboard, cell phone, microwave, oven, toaster, sink, refrigerator, book, clock, vase, scissors, teddy bear, hair drier, toothbrush`
 
-Animal profile alerts on: `dog, cat, bird, cow, elephant, sheep, horse, bear, zebra, giraffe`; `person` is shown ignored. All other classes are discarded.
+Animal profile alerts on: `cow`, `elephant` only; `person` is shown ignored. All other classes are discarded.
 
 ## 2. CPU inference benchmarks (laptop)
 
@@ -94,7 +94,7 @@ Phone-side setup files pushed to `/data/local/tmp/ort/`: `phone_infer`, `libonnx
 | `test_monkey2.jpg` | Monkey Watch, 416 | conf 0.40 | `Monkey 62%` (0.62) |
 | `test_monkey2.jpg` | Monkey Watch, 640 | earlier test | `Monkey 69%` |
 | `test_monkey1.jpg` | Monkey Watch, 320 | benchmark | `Monkey 94.5%` |
-| `test_monkey2.jpg` | Animal Watch (COCO 640) | conf 0.40 | `bear 59%` (COCO misclassification of monkey photo; used to exercise secondary profile end-to-end: alert fired, CSV + snapshot written) |
+| `test_monkey2.jpg` | Animal Watch (COCO 640) | conf 0.40 | Historical pre-restriction test: raw COCO scored the monkey photo as `bear 59%`; alert/CSV/snapshot fired at the time. Current Animal Watch targets only `cow` and `elephant`, so `bear` is discarded. |
 | `test_monkey1.jpg` | Animal Watch (COCO 640) | conf 0.40 | no detections |
 | `human-only test photo` | Animal Watch (COCO 640) | conf 0.40 | `person 90%` and `person 38%`, both ignored; 0 alerts; empty CSV (header only) |
 | `human-only test photo` | Monkey Watch (custom 416) | conf 0.25 exploratory | false positive `Monkey 65%` — caveat: small model out-of-domain misclassification |
@@ -119,7 +119,7 @@ timestamp,event_id,profile,species,confidence,latency_ms,frame_index,snapshot
 2026-12-20T20:59:25+05:45,20261220_205925_001,monkey,Monkey,0.938,25.0,3,/tmp/wildlife_final_img/snapshots/20261220_205925_001_monkey_Monkey.jpg
 ```
 
-Animal profile test on `test_monkey2.jpg`:
+Historical animal-profile test on `test_monkey2.jpg` (before the Cow/Elephant-only restriction; no longer alerts on `bear`):
 
 ```
 Animal Watch | 10.0 FPS |  100 ms | targets: bear 59%
@@ -200,7 +200,7 @@ Snapshots are at `runtime/snapshots/20261220_*.jpg` (9 files). This demonstrated
 
 1. **No real-monkey live field test yet:** live tests used the phone aimed at a laptop screen showing a monkey image/plush-like presentation; controlled tabletop-farm trials with printed photographs and real distances/lighting remain to be run.
 2. **Small custom model:** custom monkey YOLOv8n is trained on a small dataset; out-of-domain false positives observed (`human-only test photo` person scored `Monkey 65%` at low conf). Raise `--conf` to 0.5 for demos/deployment; report failure modes.
-3. **COCO is not a wildlife detector:** Animal Watch supports 10 selected common animals only; cannot detect monkeys, wild boars, leopards, deer, rhinos; monkey photo misclassified as `bear 59%` by COCO. Good for demonstrating reconfigurable profile/class filtering, not species-accurate wildlife coverage.
+3. **COCO is not a wildlife detector:** Animal Watch is restricted to `cow` and `elephant` only; it cannot detect monkeys, wild boars, leopards, deer, or rhinos. Historical COCO testing also misclassified a monkey photo as `bear 59%` (now filtered out). Good for demonstrating reconfigurable profile/class filtering, not species-accurate wildlife coverage.
 4. **Latency is bounded and ~0.4–0.6 s, not zero:** phone camera/encoder pipeline itself contributes most latency; startup camera warm-up ~5–7 s with initial buffered burst discarded. Not suitable for safety-critical real-time control requiring <100 ms.
 5. **ADB transport dependency:** development was tested over wireless ADB; final demo uses a USB ADB cable to avoid Wi-Fi/phone-sleep dropouts and jitter. Wireless remains a backup (`adb pair` / `adb connect <ip>:<port>`). Keep the phone awake/unlocked; on USB, accept the RSA authorization prompt and use `--serial` if multiple devices are attached.
 6. **Performance is laptop/phone specific:** Intel laptop CPU 4-core CPU; COCO 640 runs around ~10–15 fps capacity (latest-frame dropping keeps latency bounded when slower than 15 fps source).

@@ -70,7 +70,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
     Offline operation, no subscription, and reuse of existing hardware. Commercial products are more polished and rugged; we are a low-cost research prototype.
 
 13. **Why two profiles?**
-    Monkey Watch is the primary custom model (`Monkey`/`Human`). Animal Watch uses COCO YOLOv8n filtered to ten common animals. This shows the same pipeline can be reconfigured for different target species while keeping humans out of alerts.
+    Monkey Watch is the primary custom model (`Monkey`/`Human`). Animal Watch uses COCO YOLOv8n restricted to `cow` and `elephant`. This shows the same pipeline can be reconfigured for different target species while keeping humans out of alerts.
 
 14. **Why Expo Mode?**
     It is a simplified expo demo limited to Monkey, Cow, and Elephant, with recorded animal sounds and a small local dashboard. It is not the core research claim; it makes the system understandable and engaging for visitors.
@@ -134,7 +134,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
 ### D. Models and data
 
 33. **What models do you use?**
-    YOLOv8n. The custom monkey model has classes `Monkey` and `Human` and is exported at 320, 416, and 640 px. Animal Watch uses COCO YOLOv8n at 640 px, filtered to ten animals.
+    YOLOv8n. The custom monkey model has classes `Monkey` and `Human` and is exported at 320, 416, and 640 px. Animal Watch uses COCO YOLOv8n at 640 px, restricted to `cow` and `elephant`.
 
 34. **Did you train the model? Who built it?**
     No, we did not train either model. The YOLOv8 architecture/framework is from Ultralytics (Jocher, Chaurasia & Qiu, 2023). The COCO model is a pre-exported YOLOv8n ONNX from the public HuggingFace repo `SpotLab/YOLOv8Detection`, trained on COCO. The monkey model weights come from the public HuggingFace repo `priencelucifer/MONKEY_DETECTION_YOLOV8`; we do not have the uploader's training details and did not verify their dataset. We exported that monkey `.pt` locally to ONNX at 320/416/640 px using Ultralytics. Our contribution is the system integration, alert logic, latency engineering, and evaluation; training/fine-tuning on local Nepali data is future work.
@@ -152,7 +152,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
     It is the recommended speed/accuracy point: ~22–34 ms/frame on our CPU. 320 px is faster but less accurate; 640 px is slower (~63–97 ms for COCO) but can help on harder images.
 
 39. **Why COCO?**
-    It is readily available and covers common animals (dog, cat, bird, cow, elephant, sheep, horse, bear, zebra, giraffe). It does **not** cover local wildlife such as leopard, wild boar, deer, or rhino; those need a custom dataset.
+    It is readily available and covers many common animals (dog, cat, bird, cow, elephant, sheep, horse, bear, zebra, giraffe), but our Animal Watch profile deliberately filters it to `cow` and `elephant`. It does **not** cover local wildlife such as leopard, wild boar, deer, or rhino; those need a custom dataset.
 
 40. **Can it detect Nepali wildlife?**
     Monkeys use the custom model; cows and elephants are in COCO. Leopards, wild boars, deer, and rhinos are not supported yet. We should not claim broad wildlife coverage.
@@ -351,7 +351,7 @@ Use this as a rehearsal sheet for YSS-2026. Answer in **20–30 seconds**, then 
 - **“Did you train it?”** → “No, we used pre-trained/exported models. Local fine-tuning is future work.”
 - **“Have you tested real monkeys?”** → “Not yet; live tests used images/screens. Field trials are the next step.”
 - **“What is your accuracy in the field?”** → “We don’t have a field accuracy number yet; our preliminary image results are 94%/62%, and we clearly label them as preliminary.”
-- **“Why does the abstract mention MJPEG/beep/5 animals?”** → “The abstract was written before implementation. We refined the camera transport to ADB/scrcpy, expanded Animal Watch to 10 classes, and the expo branch uses animal sounds instead of a beep. The report/PPT will state these differences.”
+- **“Why does the abstract mention MJPEG/beep/5 animals?”** → “The abstract was written before implementation. We refined the camera transport to ADB/scrcpy, restricted Animal Watch to Cow and Elephant, and the expo branch uses animal sounds instead of a beep. The report/PPT will state these differences.”
 - **“What is the actual cost?”** → “The design goal is reuse, so incremental hardware cost is near zero if a phone and laptop are already owned. We have not completed a formal cost analysis.”
 - **“Is 0.5 s fast enough?”** → “For early warning, yes; it is not a <100 ms safety-critical control loop.”
 - **“What about night/rain?”** → “Not tested; the current prototype is indoor/tabletop. Weatherproofing and low-light sensing are future work.”

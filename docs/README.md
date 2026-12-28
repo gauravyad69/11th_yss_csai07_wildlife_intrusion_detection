@@ -19,7 +19,7 @@ These docs record what was built, tested, measured, learned, and still needs to 
 ## Quick project snapshot
 
 - **Primary target:** monkeys (custom YOLOv8n model, classes `Monkey` and `Human`).
-- **Secondary profile:** COCO YOLOv8n restricted to 10 animal classes; `person` is always ignored.
+- **Secondary profile:** COCO YOLOv8n restricted to Cow and Elephant only; `person` is always ignored.
 - **Human rule:** human/person detections never trigger alerts and their boxes are hidden by default (`--show-ignored` draws them grey).
 - **Alert logic:** target must appear in at least **3 of the last 5 processed frames**; per-species cooldown default **10 s**.
 - **Alert outputs:** red on-screen banner, bounding box, animal alert sound (recorded clip or TTS fallback; `expo-mode` branch has no beep), CSV log row, annotated JPEG snapshot.

@@ -17,13 +17,13 @@ There are **no beeps** anywhere on this branch.
   the human-challenge demo.
 - **Animal sounds instead of beeps:** on a confirmed detection the app plays a
   **recorded animal clip** for the species. `assets/expo_sounds/` contains
-  `monkey.mp3`, `cow.mp3`, `elephant.mp3` (Expo Mode) and `dog.mp3`,
-  `horse.mp3` (Animal Watch), copied from `/path/to/animals/`. The beep
+  `monkey.mp3`, `cow.mp3`, `elephant.mp3` (used by the current profiles) plus
+  unused `dog.mp3` and `horse.mp3`, copied from `/path/to/animals/`. The beep
   generator and terminal-bell fallback were removed from this branch; every
   profile uses the same `AlertSoundPlayer`. Non-WAV clips are converted once
   with `ffmpeg` to cached WAV files in `/tmp/wildlife_alert_sounds/` and
   played through `paplay` / `pw-play` / `aplay`. Species without a recorded
-  clip (e.g. `cat`, `bird` in Animal Watch) fall back to offline `espeak-ng`
+  clip (if future targets are added) fall back to offline `espeak-ng`
   TTS (`"<Animal> detected"`). Playback runs on a background worker so it does
   not block inference or the camera loop; if no audio player is available the
   alert is silent. Use `--sound-dir DIR` to point to another folder of
@@ -159,9 +159,10 @@ For a clean expo demo you can use separate folders, e.g. app with
 11. **Poster: "No cloud, no extra camera":** three-panel diagram
     Phone → Laptop YOLOv8 → Alert (screen + voice + CSV/snapshot), with cost
     comparison vs. commercial camera systems.
-12. **Animal-sound vs. TTS comparison:** Expo species use recorded clips while
-    other Animal Watch species use espeak TTS; ask visitors which they notice
-    faster and which is clearer in a noisy hall.
+12. **Animal-sound vs. TTS comparison:** current profiles all use recorded clips;
+    if future species without clips are added, compare espeak TTS against
+    recorded sound and ask visitors which they notice faster and which is
+    clearer in a noisy hall.
 13. **Nepali/English bilingual announcements (future idea):** espeak may have
     limited Nepali support; a recorded Nepali phrase per animal or bilingual
     text banner would be more accessible if checked beforehand.

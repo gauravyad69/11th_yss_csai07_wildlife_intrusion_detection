@@ -65,7 +65,7 @@ The final `.docx` contains:
    - 2.1 Materials Required (phone, laptop, ONNX models, ONNX Runtime + OpenCV + NumPy, streaming app, hotspot/USB, stand, speaker, craft materials for tabletop farm, printed animal/human photos)
    - 2.2 System Architecture and Model Design (phone streams 640×480; two profiles; Human never alerts; only one profile active at a time; models pre-exported, contribution is integration/alert logic/evaluation)
    - 2.3 Working Principle and Alert Logic (letterbox, inference, NMS, profile filtering, confidence threshold, 3-of-5 confirmation, on-screen warning + beep + timestamp/profile/class/confidence/snapshot logging, 10 s cooldown, humans filtered out)
-   - 2.4 Experimental Design and Testing (planned tabletop farm trials; 20 positive trials = 2 distances × 2 lighting × 5 repeats; 15 negative trials = 5 empty, 5 human-only, 5 non-target; secondary pilot on printed dog/cat/bird/cow/elephant; record success/confidence/FPS/latency; compare 416 vs 640 px)
+   - 2.4 Experimental Design and Testing (planned tabletop farm trials; 20 positive trials = 2 distances × 2 lighting × 5 repeats; 15 negative trials = 5 empty, 5 human-only, 5 non-target; secondary pilot on printed cow/elephant; record success/confidence/FPS/latency; compare 416 vs 640 px)
    - Figure 1: architecture diagram (`fig1_architecture.png`)
 4. **3. RESULTS AND DISCUSSION**
    - 3.1 Preliminary Single-Image Validation: custom model detected monkeys at **92%** and **69%** on two sample photos; earlier YOLOv8n benchmark ~**56 ms/frame** on idle CPU (~18 FPS ceiling); live phone-to-laptop pipeline and alert logic listed as still to be evaluated
@@ -90,7 +90,7 @@ The abstract was written before hands-on implementation. The actual system is mo
 | Topic | Abstract wording | Actual implementation (20 Dec 2026) |
 |---|---|---|
 | Phone→laptop video transport | “Smartphone streams 640 × 480 MJPEG video over a local hotspot or USB”; materials list a “Free IP-camera/MJPEG streaming application on the phone” | Live phone camera uses **ADB + `scrcpy --video-source=camera` + `ffmpeg`** (no phone app installed, no MJPEG app needed). MJPEG URL, single-JPEG, webcam, and still-image sources are still supported by `wildlife_alert.py` as fallbacks. Tested over wireless ADB to the Android phone A; final demo uses a USB ADB cable for stability/lowest jitter (wireless is the backup). |
-| Animal Watch class list | Abstract lists dog, cat, bird, cow, elephant | Implementation supports 10 COCO animal classes: dog, cat, bird, cow, elephant, sheep, horse, bear, zebra, giraffe. `person` is always ignored. |
+| Animal Watch class list | Abstract lists dog, cat, bird, cow, elephant | Implementation is deliberately restricted to `cow` and `elephant` only (COCO model); `person` is always ignored. |
 | Model input size | 416 px recommended for Monkey Watch, with 640/320 variants for comparison | Confirmed: Monkey Watch defaults to `monkey_yolov8n_416.onnx` (416 px); 320/640 variants exist and were benchmarked. Animal Watch uses COCO at 640 px. |
 | Human handling | Human never triggers alerts | Implemented: `Human` in monkey profile and `person` in animal profile are excluded from tracker/history/alerts; their boxes are hidden by default on the expo branch (`--show-ignored` draws them grey as “ignored”). |
 | Alert logic | 3 of last 5 frames, beep, on-screen warning, CSV, snapshot, 10 s cooldown | Implemented exactly; extra details: annotated snapshot, per-species cooldown, two-tone WAV beep, manual snapshot hotkey, hotkeys to switch profiles live. |
@@ -117,7 +117,7 @@ The abstract was written before hands-on implementation. The actual system is mo
 ### Remaining before YSS presentation
 
 1. Complete or explicitly scope the planned controlled trials from abstract §2.4 (20 positive + 15 negative trials; 416 vs 640 comparison; secondary animal pilot) and record real measurements (detection success, confidence, FPS, end-to-end latency using a visible stopwatch).
-2. Update report/PPT wording to match actual implementation (ADB camera instead of MJPEG app; 10 animal classes; live results now available).
+2. Update report/PPT wording to match actual implementation (ADB camera instead of MJPEG app; Animal Watch restricted to Cow/Elephant; live results now available).
 3. Print/pick real target pictures or a monkey plush for live demo; rehearse aiming phone at target in the demo venue lighting.
 4. Generate fresh final demo evidence in `logs/` and `snapshots/` using the fixed app.
 5. Prepare PPT PDF (24 Dec per tracked dates) and registration (22 Dec) as applicable.

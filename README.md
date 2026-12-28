@@ -13,8 +13,8 @@ cd runtime
 # Live demo: phone camera over ADB, Monkey Watch profile (default)
 .venv/bin/python wildlife_alert.py
 
-# Show the Animal Watch profile first (COCO animals: dog, cat, bird, cow,
-# elephant, sheep, horse, bear, zebra, giraffe; person is ignored and hidden)
+# Show the Animal Watch profile first (COCO: cow, elephant only;
+# person is ignored and hidden)
 .venv/bin/python wildlife_alert.py --profile animals
 
 # Expo Mode (expo-mode branch): Monkey + Cow + Elephant with animal sound alerts
@@ -63,8 +63,8 @@ cd runtime
 - **Monkey Watch (primary):** custom `monkey_yolov8n_416.onnx` with classes
   `Monkey` and `Human`; only `Monkey` can alert. `Human` never alerts and its
   box is hidden by default (`--show-ignored` draws it grey as `Human (ignored)`).
-- **Animal Watch (secondary):** `yolov8n.onnx` (COCO) restricted to the ten
-  selected animal classes; `person` is ignored, never alerts, and is not drawn
+- **Animal Watch (secondary):** `yolov8n.onnx` (COCO) restricted to **Cow**
+  and **Elephant** only; `person` is ignored, never alerts, and is not drawn
   by default (`--show-ignored` shows grey `person (ignored)` boxes).
 - **Expo Mode (`--expo`, branch `expo-mode`):** exactly three animals —
   **Monkey** (custom model), **Cow** and **Elephant** (COCO model). Both
@@ -72,9 +72,10 @@ cd runtime
   and are hidden by default so background people don't clutter the view (use
   `--show-ignored` for the human-challenge demo). **There are no beeps on this branch:** every alert plays an animal
   sound instead. Recorded clips in `assets/expo_sounds/` cover `monkey.mp3`,
-  `cow.mp3`, `elephant.mp3` (Expo Mode) plus `dog.mp3` and `horse.mp3` (Animal
-  Watch); non-WAV clips are converted once with `ffmpeg` to cached WAV files in
-  `/tmp/wildlife_alert_sounds/` and played via `paplay`/`pw-play`/`aplay`.
+  `cow.mp3`, `elephant.mp3` (used by the current profiles) plus unused
+  `dog.mp3` and `horse.mp3`; non-WAV clips are converted once with `ffmpeg` to
+  cached WAV files in `/tmp/wildlife_alert_sounds/` and played via
+  `paplay`/`pw-play`/`aplay`.
   Species without a recorded clip fall back to offline `espeak-ng` TTS; if no
   audio player is available the alert is silent (no terminal bell).
   `--sound-dir` selects the clip folder; `--voice-rate` sets the TTS fallback
@@ -106,10 +107,10 @@ cd runtime
   ensemble monkey detection + human suppression, recorded animal sound assets,
   dashboard session filtering/state, ignored boxes hidden by default).
 - Still-image inference: `test_monkey1.jpg` → `Monkey 94%` at ~21–31 ms/frame
-  on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`, and COCO Animal
-  Watch detects `bear 59%` on the same photo (used to exercise the secondary
-  profile end-to-end). Alert fired on frame 3 in both tests, CSV and snapshot
-  written as expected.
+  on CPU (416 px model); `test_monkey2.jpg` → `Monkey 62%`. Historical
+  pre-restriction check: raw COCO scored the monkey photo as `bear 59%`; the
+  current Animal Watch profile targets only `cow` and `elephant`, so it now
+  discards `bear`.
 - Human suppression: `human-only test photo` with Animal Watch yields
   `person 90%` / `person 38%` as ignored (not drawn by default), 0 alerts,
   empty CSV.
