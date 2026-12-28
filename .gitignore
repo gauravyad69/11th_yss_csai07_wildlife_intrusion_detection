@@ -1,2 +1,6 @@
 /data/*.mp4
 /data/*.part
+
+# Python caches
+__pycache__/
+*.py[cod]
